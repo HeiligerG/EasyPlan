@@ -1,6 +1,9 @@
-# Publishes the container image to ghcr.io when a version tag is pushed:
+# Publishes the container image to ghcr.io and creates the GitHub release.
 #
-#   git tag -a v1.1.0 -m "EasyPlan 1.1.0" && git push origin v1.1.0
+# It runs when a version tag is pushed:
+#   git tag -a v1.2.0 -m "EasyPlan 1.2.0" && git push origin v1.2.0
+# and it is called by patch-release.yml, which names a tag that does not exist
+# yet. The tag is then created at the end, after the image is published.
 #
 # The image is public and is pulled without a login:
 #   docker pull ghcr.io/heiligerg/easyplan:1
@@ -10,6 +13,12 @@ on:
   push:
     tags:
       - "v[0-9]+.[0-9]+.[0-9]+"
+  workflow_call:
+    inputs:
+      tag:
+        description: Version tag to release, for example v1.1.1
+        required: true
+        type: string
 
 permissions:
   contents: read
@@ -32,8 +41,11 @@ jobs:
     needs: checks
     runs-on: ubuntu-latest
     permissions:
-      contents: read
+      # Creation of the GitHub release and of the tag.
+      contents: write
       packages: write
+    env:
+      TAG: ${{ inputs.tag || github.ref_name }}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -57,9 +69,9 @@ jobs:
           images: ghcr.io/${{ github.repository }}
           # v1.1.0 becomes 1.1.0, 1.1, 1 and latest.
           tags: |
-            type=semver,pattern={{version}}
-            type=semver,pattern={{major}}.{{minor}}
-            type=semver,pattern={{major}}
+            type=semver,pattern={{version}},value=${{ env.TAG }}
+            type=semver,pattern={{major}}.{{minor}},value=${{ env.TAG }}
+            type=semver,pattern={{major}},value=${{ env.TAG }}
           labels: |
             org.opencontainers.image.title=EasyPlan
             org.opencontainers.image.description=Self-hosted app that adds up fixed costs
@@ -74,3 +86,14 @@ jobs:
           labels: ${{ steps.meta.outputs.labels }}
           provenance: mode=max
           sbom: true
+
+      - name: Create the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "The release $TAG exists already."
+            exit 0
+          fi
+          gh release create "$TAG" --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" --title "EasyPlan ${TAG#v}" --generate-notes

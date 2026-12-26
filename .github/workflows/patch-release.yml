@@ -1,0 +1,55 @@
+# Publishes a patch release when an update of the dependencies reaches master,
+# so security fixes arrive in the image without a manual tag. Changes of the
+# code are never released here, see .github/scripts/next-patch.sh.
+name: Patch release
+
+on:
+  push:
+    branches:
+      - master
+    paths:
+      - go.mod
+      - go.sum
+      - Dockerfile
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: patch-release
+  cancel-in-progress: false
+
+jobs:
+  version:
+    name: Next version
+    if: github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.next.outputs.tag }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          # The tags and the history decide about the next version.
+          fetch-depth: 0
+
+      - name: Determine the next version
+        id: next
+        run: |
+          tag="$(.github/scripts/next-patch.sh 2> >(tee -a "$GITHUB_STEP_SUMMARY" >&2))"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "Next release: ${tag:-none}" >> "$GITHUB_STEP_SUMMARY"
+
+  release:
+    name: Release
+    needs: version
+    if: needs.version.outputs.tag != ''
+    uses: ./.github/workflows/release.yml
+    with:
+      tag: ${{ needs.version.outputs.tag }}
+    permissions:
+      contents: write
+      packages: write
+      security-events: write
