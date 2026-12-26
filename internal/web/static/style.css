@@ -214,6 +214,11 @@ a:focus-visible {
   margin: 0;
 }
 
+.site-footer .button,
+.site-footer button {
+  font-size: inherit;
+}
+
 .hint {
   color: var(--color-muted);
 }
@@ -698,6 +703,17 @@ button[disabled]:hover {
   font-size: 0.75rem;
   font-weight: 600;
   white-space: nowrap;
+}
+
+/* The login: one narrow column in the middle of the page */
+
+.login {
+  max-width: 24rem;
+  margin: 2rem auto;
+}
+
+.login button {
+  width: 100%;
 }
 
 /* Lists of accounts and payments */

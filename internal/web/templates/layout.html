@@ -15,27 +15,30 @@
 <header class="site-header">
 <div class="site-header__inner">
 <p class="site-header__brand"><a href="/">EasyPlan</a></p>
-<nav class="site-nav" aria-label="Hauptnavigation">
+{{if not .Bare}}<nav class="site-nav" aria-label="Hauptnavigation">
 <ul>
 <li><a href="/"{{if eq .Active "dashboard"}} class="is-active" aria-current="page"{{end}}>Dashboard</a></li>
 <li><a href="/entries"{{if eq .Active "entries"}} class="is-active" aria-current="page"{{end}}>Einträge</a></li>
 <li><a href="/timeline"{{if eq .Active "timeline"}} class="is-active" aria-current="page"{{end}}>Timeline</a></li>
 <li><a href="/accounts"{{if eq .Active "accounts"}} class="is-active" aria-current="page"{{end}}>Konten</a></li>
 </ul>
-</nav>
+</nav>{{end}}
 </div>
 </header>
 <main class="site-main" id="main">
 {{if .Error}}<p class="message message--error" role="alert">{{.Error}}</p>{{end}}
 {{template "content" .}}
 </main>
-<footer class="site-footer">
+{{if not .Bare}}<footer class="site-footer">
 <p>EasyPlan · Fixkosten im Überblick</p>
+<div class="actions">
 {{if .BackupAvailable}}
 <form class="site-footer__backup" method="post" action="/backup">
 <button type="submit" class="secondary">Backup herunterladen</button>
 </form>
 {{end}}
-</footer>
+{{if .LoginEnabled}}<a class="button button--secondary" href="/logout">Abmelden</a>{{end}}
+</div>
+</footer>{{end}}
 </body>
 </html>
