@@ -6,7 +6,7 @@
 <p class="hint">Die Änderungen werden mit dem Speichern übernommen. Das Konto kann gewechselt werden.</p>
 {{end}}
 
-<form method="post" action="{{.Data.Action}}">
+<form class="card entry-form" method="post" action="{{.Data.Action}}">
 <div class="field">
 <label for="account_id">Konto</label>
 <select id="account_id" name="account_id"{{if index .Errors "account_id"}} aria-invalid="true" aria-describedby="account_id-error"{{end}}>
@@ -60,7 +60,7 @@
 {{with index .Errors "ends_on"}}<p class="field-error" id="ends_on-error" role="alert">{{.}}</p>{{end}}
 </div>
 
-<div class="field">
+<div class="field field--wide">
 <label for="notes">Notiz (optional)</label>
 <textarea id="notes" name="notes" rows="4" maxlength="1000" autocomplete="off"{{if index .Errors "notes"}} aria-invalid="true" aria-describedby="notes-error"{{end}}>{{.Data.Values.Notes}}</textarea>
 {{with index .Errors "notes"}}<p class="field-error" id="notes-error" role="alert">{{.}}</p>{{end}}

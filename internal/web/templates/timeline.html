@@ -21,9 +21,10 @@
 <ul class="list timeline-list">
 {{range .Events}}
 <li class="list__item timeline-item">
-<p class="timeline-item__head"><time class="timeline-item__date" datetime="{{isodate .Date}}">{{.DateText}}</time> <span class="timeline-item__amount">{{money .Amount}}</span></p>
+<time class="timeline-item__date" datetime="{{isodate .Date}}">{{.DateText}}</time>
 <p class="timeline-item__name">{{.Name}}</p>
 <p class="timeline-item__account">{{.Account}}</p>
+<p class="timeline-item__amount">{{money .Amount}}</p>
 </li>
 {{end}}
 </ul>

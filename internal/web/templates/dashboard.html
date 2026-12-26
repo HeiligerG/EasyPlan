@@ -1,13 +1,23 @@
 {{define "content"}}
 <h2>Dashboard</h2>
-<p class="hint">Stand {{date .Data.Today}} · Reserve für {{.Data.Days}} Tage</p>
-
-<nav class="periods" aria-label="Zeitraum der Reserve">
-{{range .Data.Options}}<a class="period{{if eq . $.Data.Days}} is-active{{end}}" href="/?n={{.}}"{{if eq . $.Data.Days}} aria-current="true"{{end}}>{{.}} Tage</a>{{end}}
-</nav>
+<p class="hint">Stand {{date .Data.Today}} · Reserve für {{.Data.Days}} Tage · Beträge in Franken</p>
 
 {{if .Data.Summary.Entries}}
-<div class="table-wrapper">
+<dl class="stats">
+<div class="stat stat--main"><dt>Bedarf pro Monat</dt><dd>{{amount .Data.Summary.Total.Need.Month}}</dd></div>
+<div class="stat"><dt>Pro Woche</dt><dd>{{amount .Data.Summary.Total.Need.Week}}</dd></div>
+<div class="stat"><dt>Pro Tag</dt><dd>{{amount .Data.Summary.Total.Need.Day}}</dd></div>
+<div class="stat"><dt>Reserve {{.Data.Days}} Tage</dt><dd>{{money .Data.Summary.Total.Reserve}}</dd></div>
+</dl>
+
+<div class="toolbar">
+<h3 id="reserve-days">Reserve für die nächsten</h3>
+<nav class="periods" aria-labelledby="reserve-days">
+{{range .Data.Options}}<a class="period{{if eq . $.Data.Days}} is-active{{end}}" href="/?n={{.}}"{{if eq . $.Data.Days}} aria-current="true"{{end}}>{{.}} Tage</a>{{end}}
+</nav>
+</div>
+
+<div class="card">
 <table class="summary-table">
 <caption>Fixkosten je Konto</caption>
 <thead>
@@ -45,6 +55,9 @@
 </table>
 </div>
 {{else}}
-<p class="message">Es sind noch keine aktiven Einträge vorhanden. <a href="/entries">Einträge</a> anlegen, um die Fixkosten zu berechnen.</p>
+<div class="message empty">
+<p>Es sind noch keine aktiven Einträge vorhanden. <a href="/entries">Einträge</a> anlegen, um die Fixkosten zu berechnen.</p>
+<p><a class="button" href="/entries/new">Ersten Eintrag anlegen</a></p>
+</div>
 {{end}}
 {{end}}
