@@ -37,6 +37,17 @@ Ein Eintrag kann zwei Merkmale tragen:
 
 Ein einmaliger Eintrag in der Vergangenheit ist also erledigt, aber nicht beendet. Beendete Einträge zählen nicht im Dashboard, in der Reserve und in der Timeline, sie bleiben aber in dieser Liste sichtbar.
 
+## Der CSV-Export
+
+Der Link „Einträge als CSV herunterladen“ unter der Liste liefert alle Einträge, auch die der deaktivierten Konten (`/entries.csv`).
+
+- Spalten: Konto, Konto aktiv, Name, Betrag CHF, Rhythmus, Start, Ende, Notiz.
+- Das Trennzeichen ist der Strichpunkt, die Datei beginnt mit einer Byte Order Mark. Excel mit Schweizer Einstellungen öffnet sie damit per Doppelklick.
+- Die Beträge haben zwei Nachkommastellen (`2000.00`), die Daten das Format `JJJJ-MM-TT`.
+- Beginnt ein Text mit `=`, `+`, `-` oder `@`, steht ein Apostroph davor. Eine Tabellenkalkulation führt ihn sonst als Formel aus.
+
+Der Export ersetzt das [Backup](../backup.md) nicht, er lässt sich nicht wieder einlesen.
+
 ## Das Formular
 
 Das Formular liegt auf eigener Seite, `/entries/new` für einen neuen Eintrag und `/entries/{id}` für das Bearbeiten. Es funktioniert ohne JavaScript.
