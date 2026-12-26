@@ -150,7 +150,7 @@ Die Go-Version wird von Dependabot nur eingeschränkt aktualisiert:
 
 | Änderung | Wie sie erfolgt |
 |---|---|
-| Patch des Builder-Images (1.27.3 zu 1.27.4) | Automatisch, als eigener Pull Request |
+| Patch des Builder-Images (1.27.5 zu 1.27.6) | Automatisch, als eigener Pull Request |
 | Minor oder Major der Go-Version (1.27 zu 1.28) | Von Hand, in einem Commit, der `go.mod` und das `Dockerfile` zusammen ändert |
 
 Der Grund für die Trennung:

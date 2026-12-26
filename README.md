@@ -206,7 +206,7 @@ Eine leere Variable zählt wie nicht gesetzt, dann greift der Standardwert. Eine
 
 ## Betrieb ohne Docker
 
-Go 1.27.3 oder neuer ist nötig.
+Go 1.27.5 oder neuer ist nötig.
 
 ```bash
 # Prüfungen

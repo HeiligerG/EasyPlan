@@ -169,7 +169,7 @@ Ausserhalb des Containers hört der Server nur auf dem Loopback, weil die App ke
 
 Die Währung ist fest CHF.
 
-**Docker:** Multi-Stage-Dockerfile (`golang:1.27.3-bookworm` → `gcr.io/distroless/static-debian12:nonroot`), Nutzer `nonroot` (UID 65532), Healthcheck über `easyplan healthcheck` gegen `/health`. Persistiert wird nur `/data`.
+**Docker:** Multi-Stage-Dockerfile (`golang:1.27.5-bookworm` → `gcr.io/distroless/static-debian12:nonroot`), Nutzer `nonroot` (UID 65532), Healthcheck über `easyplan healthcheck` gegen `/health`. Persistiert wird nur `/data`.
 
 ```yaml
 services:

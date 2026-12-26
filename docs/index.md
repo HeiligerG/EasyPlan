@@ -52,7 +52,7 @@ Die ganze Anleitung steht unter [Betrieb](betrieb.md).
 
 ## Schnellstart für die Entwicklung
 
-Go 1.27.3 oder neuer ist nötig (`go.mod`).
+Go 1.27.5 oder neuer ist nötig (`go.mod`).
 
 ```bash
 export EASYPLAN_DATA=./data

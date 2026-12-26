@@ -10,7 +10,7 @@ Das Image wird aus dem `Dockerfile` im Repository gebaut. Es besteht aus zwei St
 
 | Stufe | Image | Aufgabe |
 |---|---|---|
-| Bau | `golang:1.27.3-bookworm` | Kompiliert das Binary ohne CGO |
+| Bau | `golang:1.27.5-bookworm` | Kompiliert das Binary ohne CGO |
 | Laufzeit | `gcr.io/distroless/static-debian12:nonroot` | Führt das Binary aus, ohne Shell und ohne Root |
 
 Beide Basis-Images sind an einen Digest gepinnt: Die `FROM`-Zeile nennt Tag und Digest, das Image bleibt also auch dann dasselbe, wenn jemand das Tag verschiebt. Die Pin pflegt Dependabot im Ökosystem `docker`: Ein Update bringt Tag und Digest gemeinsam in den Pull Request. Die Regel für die Go-Version steht unter [CI und Dependabot](ci.md).

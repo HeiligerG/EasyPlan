@@ -1,8 +1,8 @@
 # Multi-stage build for EasyPlan (Konzept.md, section 8).
 #
-# Build stage: Go 1.27.3, static binary without CGO. The minimum version
+# Build stage: Go 1.27.5, static binary without CGO. The minimum version
 # is declared in go.mod; this image may move to newer patch releases of the
-# same minor version (1.27.3 -> 1.27.4) through Dependabot, because the build
+# same minor version (1.27.5 -> 1.27.6) through Dependabot, because the build
 # stays valid with the newer patch version. A minor bump (1.27 -> 1.28)
 # changes the go directive in go.mod and is done manually in a commit that
 # changes go.mod and this Dockerfile together.
@@ -13,7 +13,7 @@
 # sync for the "docker" ecosystem, so the pin stays verifiable over time.
 
 # --- Build stage -------------------------------------------------------------
-FROM golang:1.27.3-bookworm@sha256:d9b6a1beb9474adc2a1ce842573639b44b2a0dd49b6669f51d3821baf9ec37c9 AS build
+FROM golang:1.27.5-bookworm@sha256:d4287285014a0f2664e06158c254c19ac707abbdc2120e66cf6a5b6b6d29ed8f AS build
 
 WORKDIR /src
 
