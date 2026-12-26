@@ -4,6 +4,7 @@
 // opened in the data directory and the HTTP server of package web serves the
 // interface. The subcommand "healthcheck" asks the running application
 // whether it is healthy, it is meant for the health check of the container.
+// The subcommand "notify-test" sends a message to try out the reminders.
 package main
 
 import (
@@ -19,10 +20,12 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+	"sync"
 	"syscall"
 	"time"
 	"unicode/utf8"
 
+	"github.com/HeiligerG/EasyPlan/internal/notify"
 	"github.com/HeiligerG/EasyPlan/internal/store"
 	"github.com/HeiligerG/EasyPlan/internal/web"
 
@@ -68,6 +71,8 @@ type config struct {
 	// password protects the interface. It is empty when the login is switched
 	// off.
 	password string
+	// pushover holds the keys of the reminders. It is nil without them.
+	pushover *notify.Pushover
 }
 
 func main() {
@@ -86,6 +91,8 @@ func run(args []string) error {
 		switch args[0] {
 		case "healthcheck":
 			return healthcheck(context.Background(), readAddr())
+		case "notify-test":
+			return notifyTest(context.Background())
 		default:
 			return fmt.Errorf("unknown subcommand %q", args[0])
 		}
@@ -97,6 +104,9 @@ func run(args []string) error {
 		return err
 	}
 	cfg.password = password
+	if cfg.pushover, err = readPushover(); err != nil {
+		return err
+	}
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
@@ -239,6 +249,21 @@ func serve(ctx context.Context, cfg config) error {
 		logger.Warn("the login is switched off, everybody who reaches the address sees and changes everything")
 	}
 
+	if cfg.pushover != nil {
+		reminder := &notify.Reminder{
+			Store: st, Sender: *cfg.pushover, Now: time.Now, Location: location, Logger: logger,
+		}
+		reminderCtx, stopReminder := context.WithCancel(ctx)
+		var running sync.WaitGroup
+		running.Go(func() { reminder.Run(reminderCtx) })
+		// The reminder has to be done before the database is closed.
+		defer func() {
+			stopReminder()
+			running.Wait()
+		}()
+		logger.Info("reminders are sent with pushover")
+	}
+
 	server := &http.Server{
 		Addr:              cfg.addr,
 		Handler:           handler,
@@ -326,6 +351,36 @@ func readPassword() (string, error) {
 		return "", fmt.Errorf("the password is too short, it needs at least %d characters", minPasswordLength)
 	}
 	return password, nil
+}
+
+// readPushover returns the keys of the reminders from the environment, or nil
+// when the reminders are not configured.
+func readPushover() (*notify.Pushover, error) {
+	token, user := os.Getenv("EASYPLAN_PUSHOVER_TOKEN"), os.Getenv("EASYPLAN_PUSHOVER_USER")
+	if token == "" && user == "" {
+		return nil, nil
+	}
+	if token == "" || user == "" {
+		return nil, errors.New("the reminders need both EASYPLAN_PUSHOVER_TOKEN and EASYPLAN_PUSHOVER_USER")
+	}
+	return &notify.Pushover{Token: token, User: user}, nil
+}
+
+// notifyTest sends a message, so the keys can be checked without waiting for
+// a payment.
+func notifyTest(ctx context.Context) error {
+	pushover, err := readPushover()
+	if err != nil {
+		return err
+	}
+	if pushover == nil {
+		return errors.New("no reminders are configured: set EASYPLAN_PUSHOVER_TOKEN and EASYPLAN_PUSHOVER_USER")
+	}
+	if err := pushover.Send(ctx, notify.Message{Title: "EasyPlan", Text: "Die Erinnerungen funktionieren."}); err != nil {
+		return err
+	}
+	fmt.Println("the message was sent")
+	return nil
 }
 
 // readAddr returns the listen address from the environment, applying the

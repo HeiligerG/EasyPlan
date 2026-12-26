@@ -43,6 +43,7 @@ nav:
     - Timeline: features/timeline.md
     - Konten: features/konten.md
     - Formate: features/formate.md
+    - Erinnerungen: features/erinnerungen.md
     - Server und Betrieb: features/server.md
     - Sicherheit: features/sicherheit.md
     - Berechnung: features/berechnung.md
@@ -64,6 +65,7 @@ nav:
     - "ADR-0008: Bind-Default und Image-Override": adr/0008-bind-default-und-image-override.md
     - "ADR-0009: Update-Policy für Go": adr/0009-dependabot-update-policy-go.md
     - "ADR-0010: Login mit einem Passwort": adr/0010-login-mit-einem-passwort.md
+    - "ADR-0011: Erinnerungen, die nicht nerven": adr/0011-erinnerungen-mit-pushover.md
   - Beitragen: contributing.md
   - Changelog: changelog.md
 

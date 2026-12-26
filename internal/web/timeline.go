@@ -73,6 +73,9 @@ type TimelineEvent struct {
 	Account string
 	// Amount is the amount of the payment in Rappen.
 	Amount int64
+	// Frequent reports whether the entry occurs about every month or more
+	// often. The visitor knows such a payment, a reminder would only annoy.
+	Frequent bool
 }
 
 // TimelineAccount is an account in the filter of the timeline.
@@ -319,11 +322,23 @@ func newTimelineEvent(event plan.Event, accounts map[int64]store.Account) Timeli
 		DateText: dateText(event.Date),
 		Name:     event.Entry.Name,
 		Amount:   event.Entry.AmountMinor,
+		Frequent: isFrequent(event.Entry),
 	}
 	if account, ok := accounts[event.Entry.AccountID]; ok {
 		payment.Account = account.Name
 	}
 	return payment
+}
+
+// isFrequent reports whether an entry occurs about every month or more often.
+func isFrequent(entry plan.Entry) bool {
+	switch entry.Unit {
+	case plan.Week:
+		return entry.Interval <= 4
+	case plan.Month:
+		return entry.Interval == 1
+	}
+	return false
 }
 
 // monthTitle returns the heading of a month, as "Oktober 2026".

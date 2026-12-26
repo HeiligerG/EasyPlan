@@ -117,6 +117,30 @@ type UpcomingPayment struct {
 // They are the first payments of the timeline, so both pages always agree. A
 // payment that is more than twelve months away is therefore not shown.
 func upcomingPayments(accounts []store.Account, entries []store.Entry, today time.Time) ([]UpcomingPayment, error) {
+	payments, err := allUpcoming(accounts, entries, today)
+	if err != nil {
+		return nil, err
+	}
+	return payments[:min(len(payments), upcomingCount)], nil
+}
+
+// PaymentsWithin returns the payments of all active accounts that are due
+// from today up to and including the given number of days later.
+func PaymentsWithin(accounts []store.Account, entries []store.Entry, today time.Time, days int) ([]UpcomingPayment, error) {
+	payments, err := allUpcoming(accounts, entries, today)
+	if err != nil {
+		return nil, err
+	}
+	for i, payment := range payments {
+		if daysUntil(today, payment.Date) > days {
+			return payments[:i], nil
+		}
+	}
+	return payments, nil
+}
+
+// allUpcoming returns the payments of the timeline without the months.
+func allUpcoming(accounts []store.Account, entries []store.Entry, today time.Time) ([]UpcomingPayment, error) {
 	timeline, err := BuildTimeline(accounts, entries, today, 0)
 	if err != nil {
 		return nil, err
@@ -124,9 +148,6 @@ func upcomingPayments(accounts []store.Account, entries []store.Entry, today tim
 	var upcoming []UpcomingPayment
 	for _, month := range timeline.Months {
 		for _, event := range month.Events {
-			if len(upcoming) == upcomingCount {
-				return upcoming, nil
-			}
 			days := daysUntil(today, event.Date)
 			upcoming = append(upcoming, UpcomingPayment{TimelineEvent: event, Due: dueText(days), Soon: days <= soonDays})
 		}

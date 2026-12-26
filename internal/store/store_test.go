@@ -192,8 +192,8 @@ VALUES (?, ?, ?, ?, ?, ?, NULL, '')`
 func TestOpenMemory_migrates_the_schema_and_creates_the_default_accounts(t *testing.T) {
 	s := newMemoryStore(t)
 
-	if got := pragmaInt(t, s, "user_version"); got != 2 {
-		t.Errorf("user_version = %d, want 2", got)
+	if got := pragmaInt(t, s, "user_version"); got != 3 {
+		t.Errorf("user_version = %d, want 3", got)
 	}
 	for _, table := range []string{"accounts", "entries"} {
 		if !tableExists(t, s, table) {
@@ -249,8 +249,8 @@ func TestOpen_creates_the_database_file_and_migrates_the_schema(t *testing.T) {
 	if _, err := os.Stat(path); err != nil {
 		t.Fatalf("the database file was not created: %v", err)
 	}
-	if got := pragmaInt(t, s, "user_version"); got != 2 {
-		t.Errorf("user_version = %d, want 2", got)
+	if got := pragmaInt(t, s, "user_version"); got != 3 {
+		t.Errorf("user_version = %d, want 3", got)
 	}
 	for _, table := range []string{"accounts", "entries"} {
 		if !tableExists(t, s, table) {
@@ -297,8 +297,8 @@ func TestOpen_second_open_keeps_the_data_and_does_not_migrate_again(t *testing.T
 		}
 	}()
 
-	if got := pragmaInt(t, second, "user_version"); got != 2 {
-		t.Errorf("user_version = %d, want 2", got)
+	if got := pragmaInt(t, second, "user_version"); got != 3 {
+		t.Errorf("user_version = %d, want 3", got)
 	}
 	accounts, err := second.ListAccounts(context.Background(), true)
 	if err != nil {
