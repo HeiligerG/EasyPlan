@@ -6,14 +6,16 @@
 # stays valid with the newer patch version. A minor bump (1.27 -> 1.28)
 # changes the go directive in go.mod and is done manually in a commit that
 # changes go.mod and this Dockerfile together.
-# Runtime stage: distroless, without shell and without root. Only /data is
+# Runtime stage: Wolfi (chainguard/static), without shell and without root.
+# The image is rebuilt continuously, so its packages stay free of known
+# vulnerabilities. It is only offered as "latest", the digest pins it. Only /data is
 # written, everything else stays read-only.
 #
 # Both base images are pinned to a digest. Dependabot keeps tag and digest in
 # sync for the "docker" ecosystem, so the pin stays verifiable over time.
 
 # --- Build stage -------------------------------------------------------------
-FROM golang:1.27.5-bookworm@sha256:d4287285014a0f2664e06158c254c19ac707abbdc2120e66cf6a5b6b6d29ed8f AS build
+FROM --platform=$BUILDPLATFORM golang:1.27.5-bookworm@sha256:d4287285014a0f2664e06158c254c19ac707abbdc2120e66cf6a5b6b6d29ed8f AS build
 
 WORKDIR /src
 
@@ -24,14 +26,17 @@ RUN go mod download
 COPY . .
 
 # Static binary: no CGO, no paths from the build machine, no debug symbols.
-RUN CGO_ENABLED=0 GOOS=linux go build -trimpath -ldflags "-s -w" -o /out/easyplan ./cmd/easyplan
+# The build stage always runs on the platform of the builder and Go compiles
+# for the target platform, so an image for arm64 needs no emulation.
+ARG TARGETOS TARGETARCH
+RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -trimpath -ldflags "-s -w" -o /out/easyplan ./cmd/easyplan
 
 # Create the data directory and hand it over to the runtime user. The
-# distroless stage has no shell, so this happens here.
+# runtime stage has no shell, so this happens here.
 RUN mkdir -p /out/data && chown 65532:65532 /out/data
 
 # --- Runtime stage -----------------------------------------------------------
-FROM gcr.io/distroless/static-debian12:nonroot@sha256:afa5c872c891853ca7fcf1f12c3edb23f7eeef36189728842dd51042ff57f7ab
+FROM cgr.dev/chainguard/static:latest@sha256:9616212efb30553fb3426d2ce6dc82ff0c0199b209052683a76401331b654b80
 
 COPY --from=build /out/easyplan /easyplan
 # /data belongs to the nonroot user, so that a named volume is writable.
