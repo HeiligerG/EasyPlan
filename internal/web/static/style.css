@@ -139,11 +139,12 @@ a:focus-visible {
 .site-header__inner {
   max-width: var(--measure);
   margin: 0 auto;
-  padding: 0.625rem var(--gap) 0;
+  padding: 0.625rem var(--gap);
+  padding-top: calc(0.625rem + env(safe-area-inset-top));
 }
 
 .site-header__brand {
-  margin: 0 0 0.25rem;
+  margin: 0;
   font-size: 1.125rem;
   font-weight: 700;
 }
@@ -154,28 +155,62 @@ a:focus-visible {
 }
 
 /*
- * The four links share the width of a phone, so none of them is cut off. The
- * current page carries a line below its name.
+ * On a phone the navigation is a bar at the lower edge, where the thumb is.
+ * The bar keeps clear of the line of the system (safe-area-inset).
  */
+
+.site-nav {
+  position: fixed;
+  z-index: 2;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  padding-bottom: env(safe-area-inset-bottom);
+  border-top: 1px solid var(--color-border);
+  background: var(--color-surface);
+}
+
+/* A focused field must not end up behind the bar. */
+html:has(.has-nav) {
+  scroll-padding-bottom: calc(4rem + env(safe-area-inset-bottom));
+}
+
+.has-nav {
+  padding-bottom: calc(4rem + env(safe-area-inset-bottom));
+}
 
 .site-nav ul {
   display: flex;
-  justify-content: space-between;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
+.site-nav li {
+  flex: 1 1 0;
+}
+
 .site-nav a {
   display: flex;
+  flex-direction: column;
   align-items: center;
-  min-height: 44px;
-  padding: 0 0.25rem;
-  border-bottom: 3px solid transparent;
+  justify-content: center;
+  gap: 0.125rem;
+  min-height: 3.5rem;
   color: var(--color-muted);
-  font-size: 0.9375rem;
+  font-size: 0.75rem;
   font-weight: 600;
   text-decoration: none;
+}
+
+.site-nav svg {
+  width: 1.5rem;
+  height: 1.5rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 .site-nav a:hover,
@@ -183,8 +218,11 @@ a:focus-visible {
   color: var(--color-text);
 }
 
+.site-nav a:focus-visible {
+  outline-offset: -4px;
+}
+
 .site-nav a.is-active {
-  border-bottom-color: var(--color-accent);
   color: var(--color-accent);
 }
 
@@ -790,6 +828,10 @@ button[disabled]:hover {
   font-weight: 600;
 }
 
+.timeline-item__name {
+  hyphens: auto;
+}
+
 .timeline-item__amount {
   grid-column: 3;
   grid-row: 1;
@@ -800,6 +842,11 @@ button[disabled]:hover {
   grid-column: 2;
   color: var(--color-muted);
   font-size: 0.875rem;
+}
+
+.timeline-item--soon .timeline-item__date {
+  color: var(--color-accent);
+  font-weight: 600;
 }
 
 .timeline-sum {
@@ -818,18 +865,40 @@ button[disabled]:hover {
     align-items: center;
     justify-content: space-between;
     padding-top: 0;
+    padding-bottom: 0;
   }
 
-  .site-header__brand {
-    margin: 0;
+  html:has(.has-nav) {
+    scroll-padding-bottom: 0;
+  }
+
+  .has-nav {
+    padding-bottom: 0;
+  }
+
+  .site-nav {
+    position: static;
+    padding: 0;
+    border: 0;
   }
 
   .site-nav ul {
     gap: 1.25rem;
   }
 
+  .site-nav svg {
+    display: none;
+  }
+
   .site-nav a {
     min-height: 56px;
+    padding: 0 0.25rem;
+    border-bottom: 3px solid transparent;
+    font-size: 0.9375rem;
+  }
+
+  .site-nav a.is-active {
+    border-bottom-color: var(--color-accent);
   }
 
   .site-main {

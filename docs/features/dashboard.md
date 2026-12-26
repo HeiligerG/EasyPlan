@@ -8,6 +8,12 @@ Die Adresse ist `/`.
 
 Zuoberst stehen vier Zahlen über alle aktiven Konten: der Bedarf pro Monat, pro Woche und pro Tag und die Reserve für die gewählten Tage. Es sind dieselben Werte wie in der Totalzeile der Tabelle.
 
+## Als Nächstes fällig
+
+Darunter stehen die nächsten fünf Zahlungen aller aktiven Konten mit Tag, Abstand („heute“, „morgen“, „in 5 Tagen“), Konto und Betrag. Zahlungen in den nächsten drei Tagen sind hervorgehoben.
+
+Es sind die ersten fünf Zahlungen der [Timeline](timeline.md). Eine Zahlung ausserhalb ihrer zwölf Monate erscheint darum nicht. Ohne kommende Zahlung fehlt der Abschnitt.
+
 ## Die Tabelle
 
 Für jedes aktive Konto steht eine Zeile, darunter eine Totalzeile:

@@ -218,7 +218,7 @@ Reihenfolge nach Nutzen. Jeder Punkt ist klein und unabhängig.
 1. **Benachrichtigung:** eine einzige Umgebungsvariable `EASYPLAN_NOTIFY_URL` (https, z. B. ntfy oder Gotify). Ein täglicher Check sendet „Zahlung in ≤ 3 Tagen“ und sonntags eine Wochenzusammenfassung. Kein Retry-System, kein Log, keine UI; Fehler gehen ins Server-Log. Keine Kontostände oder Notizen in der Nachricht.
 2. **CSV-Export** der Einträge.
 3. **Dark Mode** per `prefers-color-scheme` (nur CSS). Umgesetzt in 1.1.0.
-4. **PWA-Manifest** (installierbar, ohne Daten-Cache).
+4. **PWA-Manifest** (installierbar, ohne Daten-Cache). Umgesetzt in 2.0.0.
 
 ## 12. Umsetzungsplan
 

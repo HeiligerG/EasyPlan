@@ -32,12 +32,14 @@ Erfasst werden nur Ausgaben. Es gibt keine Einnahmen, keine Kontostände und kei
 
 Die Oberfläche besteht aus vier Seiten:
 
-- **Dashboard** (`/`): Bedarf pro Monat, Woche und Tag, Reserve für die nächsten 7, 30, 60 oder 90 Tage und die nächste Zahlung, je Konto und als Total.
+- **Dashboard** (`/`): Bedarf pro Monat, Woche und Tag, Reserve für die nächsten 7, 30, 60 oder 90 Tage und die nächste Zahlung, je Konto und als Total. Dazu die nächsten fünf Zahlungen aller Konten.
 - **Einträge** (`/entries`): alle Einträge, nach Konto gruppiert. Anlegen, bearbeiten mit einem Klick auf die Zeile und löschen mit einer Bestätigungsseite.
 - **Timeline** (`/timeline`): die Zahlungen der nächsten zwölf Monate, nach Monat gruppiert, mit der Summe je Monat und einem Filter auf das Konto.
 - **Konten** (`/accounts`): anlegen, umbenennen, in der Reihenfolge verschieben, aktivieren und deaktivieren.
 
 Alle Seiten funktionieren ohne JavaScript, passen sich dem Handy an und folgen dem hellen oder dunklen Farbschema des Systems. Die Beträge stehen in ganzen Franken, die Daten im Format `TT.MM.JJJJ`. Im Seitenfuss jeder Seite steht der Knopf „Backup herunterladen“, er lädt die Datenbankdatei herunter.
+
+Auf dem Handy lässt sich EasyPlan als App auf den Startbildschirm legen: unter Android im Menü von Chrome (braucht HTTPS), auf dem iPhone in Safari über „Teilen“.
 
 ## Installation
 

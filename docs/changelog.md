@@ -13,7 +13,13 @@ Diese Datei ist die einzige Quelle für den Changelog. Eine zweite Kopie im Repo
 - Login mit einem Passwort aus `EASYPLAN_PASSWORD` oder `EASYPLAN_PASSWORD_FILE`. Ein Gerät bleibt 30 Tage nach der letzten Benutzung angemeldet. Falsche Passwörter werden gebremst, „Überall abmelden“ beendet alle Sitzungen.
 - `EASYPLAN_AUTH=off` schaltet den Login ab, wenn schon ein Reverse Proxy die Besucher anmeldet.
 - Das Backup lässt sich mit HTTP Basic aus einem Skript holen.
+- EasyPlan lässt sich auf dem Handy als App installieren (Android über HTTPS), siehe [Oberfläche](features/oberflaeche.md).
+- „Als Nächstes fällig“ auf dem Dashboard: die nächsten fünf Zahlungen aller Konten.
 - Updates der Abhängigkeiten lösen nach dem Merge automatisch eine Patch-Version aus, siehe [CI und Dependabot](ci.md). Diese Versionen stehen auf der Release-Seite von GitHub und nicht in diesem Dokument.
+
+### Changed
+
+- Auf dem Handy liegt die Navigation mit Symbolen am unteren Rand.
 
 ## [1.1.0] – 2026-12-26
 
