@@ -1,5 +1,6 @@
-# Continuous integration for EasyPlan: build, vet, format, tests, docs and image.
-# Read only: no push, no registry login, no secrets.
+# Continuous integration for EasyPlan: build, vet, format, tests, docs, image
+# and security scans. Nothing is published here, that is done by release.yml.
+# The only write access is the upload of the scan results to code scanning.
 name: CI
 
 on:
@@ -7,6 +8,12 @@ on:
     branches:
       - master
   pull_request:
+  # New vulnerabilities are published without a change of the code, so the
+  # scans also run once a week.
+  schedule:
+    - cron: "17 5 * * 1"
+  # release.yml runs the same checks before it publishes an image.
+  workflow_call:
 
 permissions:
   contents: read
@@ -106,9 +113,13 @@ jobs:
       - name: Build documentation
         run: mkdocs build --strict
 
-  docker:
-    name: Docker image
+  image:
+    name: Docker image (build, Trivy)
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      # Upload of the results to code scanning.
+      security-events: write
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -116,4 +127,91 @@ jobs:
           persist-credentials: false
 
       - name: Build image
-        run: docker build .
+        run: docker build -t easyplan:ci .
+
+      - name: Install Trivy
+        # Pinned to a commit: the tags of the Trivy actions were hijacked in
+        # March 2026 (GHSA-69fq-xp46-6x23), a commit cannot be moved.
+        uses: aquasecurity/setup-trivy@81e514348e19b6112ce2a7e3ecbafe19c1e1f567 # v0.3.1
+        with:
+          version: v0.77.0
+
+      - name: Scan the image
+        run: |
+          trivy image --format json --output trivy-image.json easyplan:ci
+          trivy convert --format sarif --output trivy-image.sarif trivy-image.json
+          trivy convert --format table --output trivy-image.txt trivy-image.json
+          {
+            echo "## Docker image (build, Trivy)"
+            echo '```'
+            cat trivy-image.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Keep the report
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: trivy-image
+          path: trivy-image.*
+
+      - name: Show the results in code scanning
+        # A pull request from a fork has no write access.
+        if: github.event_name != 'pull_request' || !github.event.pull_request.head.repo.fork
+        uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          sarif_file: trivy-image.sarif
+          category: trivy-image
+
+      - name: Fail on serious findings with a fix
+        # Findings without a fix are reported above, but they do not block.
+        run: trivy image --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 easyplan:ci
+
+  repository:
+    name: Repository (Trivy)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      # Upload of the results to code scanning.
+      security-events: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install Trivy
+        # Pinned to a commit: the tags of the Trivy actions were hijacked in
+        # March 2026 (GHSA-69fq-xp46-6x23), a commit cannot be moved.
+        uses: aquasecurity/setup-trivy@81e514348e19b6112ce2a7e3ecbafe19c1e1f567 # v0.3.1
+        with:
+          version: v0.77.0
+
+      - name: Scan modules, configuration and secrets
+        run: |
+          trivy fs --scanners vuln,misconfig,secret --format json --output trivy-repository.json .
+          trivy convert --format sarif --output trivy-repository.sarif trivy-repository.json
+          trivy convert --format table --output trivy-repository.txt trivy-repository.json
+          {
+            echo "## Repository (Trivy)"
+            echo '```'
+            cat trivy-repository.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Keep the report
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: trivy-repository
+          path: trivy-repository.*
+
+      - name: Show the results in code scanning
+        # A pull request from a fork has no write access.
+        if: github.event_name != 'pull_request' || !github.event.pull_request.head.repo.fork
+        uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          sarif_file: trivy-repository.sarif
+          category: trivy-repository
+
+      - name: Fail on serious findings with a fix
+        # Findings without a fix are reported above, but they do not block.
+        run: trivy fs --scanners vuln,misconfig,secret --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 .
