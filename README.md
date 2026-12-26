@@ -25,7 +25,7 @@ Erfasst werden nur Ausgaben. Es gibt keine Einnahmen, keine Kontostände und kei
 - Ein Binary, eine SQLite-Datei, keine weiteren Dienste.
 - Go mit Standardbibliothek, SQLite über `modernc.org/sqlite` ohne CGO, HTMX und CSS als eingebettete Dateien. Kein Node, kein Build-Schritt fürs Frontend, kein ORM.
 - Konfiguration über Umgebungsvariablen, keine Einstellungsseite.
-- Keine eigene Authentifizierung, der Zugriff regelt ein Reverse Proxy.
+- Ein eingebauter Login mit einem Passwort aus der Umgebung, keine Benutzerverwaltung.
 - Berechnungen entstehen bei Bedarf live, es werden keine abgeleiteten Daten gespeichert.
 
 ## Funktionen
@@ -41,7 +41,7 @@ Alle Seiten funktionieren ohne JavaScript, passen sich dem Handy an und folgen d
 
 ## Installation
 
-Voraussetzung ist Docker mit Compose. Das fertige Image liegt öffentlich unter `ghcr.io/heiligerg/easyplan`, für amd64 und arm64. Es braucht weder ein Login noch einen Build, nur die Compose-Datei.
+Voraussetzung ist Docker mit Compose. Das fertige Image liegt öffentlich unter `ghcr.io/heiligerg/easyplan`, für amd64 und arm64. Zum Ziehen braucht es kein Konto und keinen Build, nur die Compose-Datei.
 
 ```bash
 mkdir -p easyplan/data && cd easyplan
@@ -51,6 +51,10 @@ curl -fsSLO https://raw.githubusercontent.com/HeiligerG/EasyPlan/master/compose.
 # im Image verwendet. Ohne dieses Recht kann der Container die Datenbank
 # nicht anlegen.
 sudo chown 65532:65532 ./data
+
+# Das Passwort für den Login, mindestens 12 Zeichen
+install -m 600 /dev/null .env
+printf "EASYPLAN_PASSWORD='%s'\n" 'hier-dein-langes-passwort' > .env
 
 docker compose up -d
 ```
@@ -77,7 +81,7 @@ docker compose ps
 
 ```text
 NAME                  IMAGE                          STATUS                   PORTS
-easyplan-easyplan-1   ghcr.io/heiligerg/easyplan:1   Up 2 minutes (healthy)   127.0.0.1:8080->8080/tcp
+easyplan-easyplan-1   ghcr.io/heiligerg/easyplan:2   Up 2 minutes (healthy)   127.0.0.1:8080->8080/tcp
 ```
 
 In der Spalte `STATUS` steht `healthy`, sobald der Healthcheck des Containers erfolgreich war. Er läuft alle dreissig Sekunden und wird von Docker mit `--interval=30s --timeout=5s --start-period=10s --retries=3` gesteuert.
@@ -93,7 +97,7 @@ docker compose pull
 docker compose up -d
 ```
 
-Der Tag `1` folgt allen Versionen 1.x. Wer eine Version festhalten will, setzt sie: `EASYPLAN_IMAGE=ghcr.io/heiligerg/easyplan:1.1.0 docker compose up -d`.
+Der Tag `2` folgt allen Versionen 2.x. Wer eine Version festhalten will, setzt sie: `EASYPLAN_IMAGE=ghcr.io/heiligerg/easyplan:2.0.0 docker compose up -d`.
 
 Die Daten bleiben im Bind-Mount `./data`. Das Update ersetzt nur das Programm. Offene Migrationen laufen beim Start des neuen Containers von selbst.
 
@@ -144,19 +148,30 @@ docker compose ps
 curl -fsS http://127.0.0.1:8080/health
 ```
 
+## Der Login
+
+Ein Passwort öffnet die App, eine Benutzerverwaltung gibt es nicht. Ein Gerät bleibt 30 Tage nach der letzten Benutzung angemeldet, auch über Updates hinweg.
+
+- Ohne `EASYPLAN_PASSWORD` startet die App nicht. Der Grund steht im Log: `docker compose logs easyplan`.
+- Das Passwort steht im `.env` in einfachen Anführungszeichen, sonst ersetzt Compose ein `$` darin.
+- Ein neues Passwort meldet alle Geräte ab. Dasselbe macht „Überall abmelden“ unter „Abmelden“, zum Beispiel nach dem Verlust eines Handys.
+- Ein Skript holt das Backup mit dem Passwort:
+
+```bash
+curl -fsS -u "backup:$EASYPLAN_PASSWORD" -X POST -H "Origin: http://127.0.0.1:8080" \
+  http://127.0.0.1:8080/backup -o easyplan.db
+```
+
 ## Der Reverse Proxy
 
-EasyPlan hat **keine eigene Authentifizierung**. Der Zugriff gehört hinter einen Reverse Proxy, der TLS beendet und die Anmeldung regelt.
+EasyPlan schützt sich selbst mit einem Login, spricht aber nur HTTP. Für den Zugriff von anderen Geräten gehört ein Reverse Proxy davor, der TLS beendet. Ohne TLS gehen Passwort und Sitzung im Klartext durch das Netz.
+
+Meldet schon der Proxy die Besucher an, zum Beispiel mit Authentik, schaltet `EASYPLAN_AUTH=off` den eingebauten Login ab.
 
 ### Caddy
 
 ```caddyfile
 plan.example.com {
-    # Basic Auth, der Hash entsteht mit: caddy hash-password
-    basic_auth {
-        plan <bcrypt-hash>
-    }
-
     reverse_proxy 127.0.0.1:8080
 }
 ```
@@ -169,6 +184,7 @@ plan.example.com {
 location / {
     proxy_pass http://127.0.0.1:8080;
     proxy_set_header Host $host;
+    proxy_set_header X-Forwarded-Proto $scheme;
 }
 ```
 
@@ -181,13 +197,15 @@ Die Zeile `proxy_set_header Host $host;` ist nötig. Die Anwendung vergleicht be
 | Direkt gestartet (`go run`, eigenes Binary) | `127.0.0.1:8080` | nein, nur über den Loopback |
 | Im Container-Image | `:8080` | nein, die Compose-Datei bindet nur `127.0.0.1:8080:8080` auf dem Host |
 
-Der Standardwert ausserhalb von Docker ist der Loopback, weil die App keine eigene Anmeldung hat. Im Image hört der Server auf allen Schnittstellen des Containers, damit der gemappte Port ankommt; wer den Container direkt mit `docker run` startet, sollte deshalb selbst eine Beschränkung setzen:
+Der Standardwert ausserhalb von Docker ist der Loopback, damit nichts ungewollt im Netz steht. Im Image hört der Server auf allen Schnittstellen des Containers, damit der gemappte Port ankommt; wer den Container direkt mit `docker run` startet, sollte deshalb selbst eine Beschränkung setzen:
 
 ```bash
-docker run --rm -p 127.0.0.1:8080:8080 -v ./data:/data ghcr.io/heiligerg/easyplan:1
+docker run --rm -p 127.0.0.1:8080:8080 -v ./data:/data --env-file .env ghcr.io/heiligerg/easyplan:2
 ```
 
-Die Form `127.0.0.1:8080:8080` ist Pflicht. `docker run -p 8080:8080` ohne den Teil `127.0.0.1:` bindet den Port auf alle Schnittstellen des Hosts: Die App ist dann im LAN erreichbar, ohne Anmeldung und ohne TLS, und mit ihr auch der Download des Backups mit der ganzen Datenbank.
+`--env-file` übernimmt Anführungszeichen wörtlich, für `docker run` steht das Passwort darum ohne sie in der Datei.
+
+Die Form `127.0.0.1:8080:8080` ist wichtig. `docker run -p 8080:8080` ohne den Teil `127.0.0.1:` bindet den Port auf alle Schnittstellen des Hosts: Die App ist dann im LAN erreichbar, ohne TLS, und das Passwort geht im Klartext durch das Netz.
 
 ## Die Konfiguration
 
@@ -198,6 +216,9 @@ Die Konfiguration kommt aus der Umgebung. Es gibt keine Einstellungsseite und ke
 | `EASYPLAN_ADDR` | `127.0.0.1:8080` | `:8080` | Die Adresse, auf der der Server hört |
 | `EASYPLAN_DATA` | `/data` | `/data` | Der Ordner mit der SQLite-Datei `easyplan.db` |
 | `TZ` | `Europe/Zurich` | `Europe/Zurich` | Die Zeitzone der Anwendung |
+| `EASYPLAN_PASSWORD` | – | – | Das Passwort des Logins, mindestens 12 Zeichen |
+| `EASYPLAN_PASSWORD_FILE` | – | – | Eine Datei mit dem Passwort, statt der Variable |
+| `EASYPLAN_AUTH` | `on` | `on` | `off` schaltet den Login ab |
 
 Eine leere Variable zählt wie nicht gesetzt, dann greift der Standardwert. Eine unbekannte Zeitzone bricht den Start ab.
 
@@ -213,12 +234,12 @@ go vet ./...
 go test ./...
 
 # App starten, erreichbar unter http://127.0.0.1:8080
-EASYPLAN_DATA=./data go run ./cmd/easyplan
+EASYPLAN_AUTH=off EASYPLAN_DATA=./data go run ./cmd/easyplan
 ```
 
 ## Hinweise für den Betrieb
 
-- **Das Image.** Die Compose-Datei benutzt das öffentliche Image `ghcr.io/heiligerg/easyplan:1`. Ein eigener Build geht mit `docker build -t easyplan:local .` und `EASYPLAN_IMAGE=easyplan:local docker compose up -d`.
+- **Das Image.** Die Compose-Datei benutzt das öffentliche Image `ghcr.io/heiligerg/easyplan:2`. Ein eigener Build geht mit `docker build -t easyplan:local .` und `EASYPLAN_IMAGE=easyplan:local docker compose up -d`.
 - **Das Beenden.** Die Compose-Datei gibt dem Container 15 Sekunden für das Stoppen (`stop_grace_period`). Das Binary braucht zehn Sekunden, um die laufenden Anfragen zu beenden. Ohne die Reserve würde der Container vorher sterben.
 - **Das Log.** Das Container-Log rotiert: `json-file` mit `max-size: 10m` und `max-file: 3`.
 - **Die Datenbank und ihre Begleitdateien.** Im Datenordner liegen `easyplan.db`, `easyplan.db-wal` und `easyplan.db-shm`. Die beiden letzten Dateien gehören zum WAL-Modus von SQLite und sind normal.
@@ -267,6 +288,7 @@ Inhalt:
 - [ADR-0007: Backup als POST](docs/adr/0007-backup-als-post.md)
 - [ADR-0008: Bind-Default und Image-Override](docs/adr/0008-bind-default-und-image-override.md)
 - [ADR-0009: Update-Policy für Go](docs/adr/0009-dependabot-update-policy-go.md)
+- [ADR-0010: Login mit einem Passwort](docs/adr/0010-login-mit-einem-passwort.md)
 - [Beitragen](docs/contributing.md)
 - [Changelog](docs/changelog.md)
 

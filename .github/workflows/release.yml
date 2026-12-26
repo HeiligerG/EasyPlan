@@ -6,7 +6,7 @@
 # yet. The tag is then created at the end, after the image is published.
 #
 # The image is public and is pulled without a login:
-#   docker pull ghcr.io/heiligerg/easyplan:1
+#   docker pull ghcr.io/heiligerg/easyplan:2
 name: Release
 
 on:

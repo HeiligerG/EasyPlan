@@ -6,8 +6,13 @@ Diese Datei ist die einzige Quelle für den Changelog. Eine zweite Kopie im Repo
 
 ## [Unreleased]
 
+**Beim Update von Version 1 nötig:** `EASYPLAN_PASSWORD` setzen, die neue `compose.yaml` holen und das Image auf den Tag `2` stellen. Ohne Passwort startet die App nicht.
+
 ### Added
 
+- Login mit einem Passwort aus `EASYPLAN_PASSWORD` oder `EASYPLAN_PASSWORD_FILE`. Ein Gerät bleibt 30 Tage nach der letzten Benutzung angemeldet. Falsche Passwörter werden gebremst, „Überall abmelden“ beendet alle Sitzungen.
+- `EASYPLAN_AUTH=off` schaltet den Login ab, wenn schon ein Reverse Proxy die Besucher anmeldet.
+- Das Backup lässt sich mit HTTP Basic aus einem Skript holen.
 - Updates der Abhängigkeiten lösen nach dem Merge automatisch eine Patch-Version aus, siehe [CI und Dependabot](ci.md). Diese Versionen stehen auf der Release-Seite von GitHub und nicht in diesem Dokument.
 
 ## [1.1.0] – 2026-12-26

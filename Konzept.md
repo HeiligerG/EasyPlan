@@ -17,7 +17,7 @@ Es werden nur **Ausgaben** erfasst, keine Einnahmen und keine Kontostände. Die 
 - **Ein Binary, eine SQLite-Datei, keine weiteren Dienste.**
 - Go mit Standardbibliothek (`net/http`, `html/template`, `embed`), SQLite über `modernc.org/sqlite` (ohne CGO), HTMX und CSS als eingebettete Dateien. Kein Node, kein Build-Schritt fürs Frontend, kein ORM.
 - Konfiguration über Umgebungsvariablen, **keine** settings-Tabelle, **keine** Einstellungsseite.
-- Keine eigene Authentifizierung (siehe §9).
+- Ein eingebauter Login mit einem Passwort aus der Umgebung, keine Benutzerverwaltung (ADR-0010).
 - Berechnungen werden bei Bedarf live gemacht, es werden keine abgeleiteten Daten gespeichert.
 
 ## 3. Datenmodell
@@ -164,8 +164,11 @@ Für Store und Handler genügt je ein Smoke-Test mit SQLite im Speicher.
 | `EASYPLAN_ADDR` | `127.0.0.1:8080` | `:8080` | Die Adresse, auf der der Server hört |
 | `EASYPLAN_DATA` | `/data` | `/data` | Ordner der SQLite-Datei |
 | `TZ` | `Europe/Zurich` | `Europe/Zurich` | Zeitzone |
+| `EASYPLAN_PASSWORD` | – | – | Passwort des Logins, mindestens 12 Zeichen |
+| `EASYPLAN_PASSWORD_FILE` | – | – | Datei mit dem Passwort, statt der Variable |
+| `EASYPLAN_AUTH` | `on` | `on` | `off` schaltet den Login ab |
 
-Ausserhalb des Containers hört der Server nur auf dem Loopback, weil die App keine eigene Anmeldung hat. Im Image hört er auf allen Schnittstellen, damit der gemappte Port ankommt; dort beschränkt die Portbindung der Compose-Datei den Zugriff auf den Loopback des Hosts.
+Ausserhalb des Containers hört der Server nur auf dem Loopback, damit nichts ungewollt im Netz steht. Im Image hört er auf allen Schnittstellen, damit der gemappte Port ankommt; dort beschränkt die Portbindung der Compose-Datei den Zugriff auf den Loopback des Hosts.
 
 Die Währung ist fest CHF.
 
@@ -174,7 +177,7 @@ Die Währung ist fest CHF.
 ```yaml
 services:
   easyplan:
-    image: ghcr.io/heiligerg/easyplan:1
+    image: ghcr.io/heiligerg/easyplan:2
     restart: unless-stopped
     read_only: true
     stop_grace_period: 15s
@@ -184,6 +187,7 @@ services:
       - ./data:/data
     environment:
       - TZ=Europe/Zurich
+      - EASYPLAN_PASSWORD=${EASYPLAN_PASSWORD}
 ```
 
 **Entwicklung:** `go run ./cmd/easyplan` (Daten in `./data`). Kein Hot-Reload-Tool, kein Dev-Compose.
@@ -194,11 +198,11 @@ services:
 
 **Restore** läuft von Hand: Container stoppen, `easyplan.db-wal` und `easyplan.db-shm` des alten Standes entfernen, die Backup-Datei mit `sudo install -o 65532 -g 65532 -m 600 …` als `/data/easyplan.db` einsetzen, Container starten. Das steht in der README.
 
-**Automatische Backups:** Für regelmässige Kopien reicht ein Cron-Job mit `sqlite3 easyplan.db ".backup …"`. Er braucht Schreibzugriff auf den Datenordner, denn die gemeinsame Speicherdatei `easyplan.db-shm` gehört dem Nutzer 65532 des Containers. Wer keinen Zugriff auf den Ordner braucht, holt die Kopie über die Adresse: `curl -X POST -H "Origin: http://127.0.0.1:8080" http://127.0.0.1:8080/backup -o easyplan-$(date +%Y%m%d-%H%M%S).db`. Der `Origin`-Header muss zum `Host` der Anfrage passen, sonst antwortet der Server mit 403.
+**Automatische Backups:** Für regelmässige Kopien reicht ein Cron-Job mit `sqlite3 easyplan.db ".backup …"`. Er braucht Schreibzugriff auf den Datenordner, denn die gemeinsame Speicherdatei `easyplan.db-shm` gehört dem Nutzer 65532 des Containers. Wer keinen Zugriff auf den Ordner braucht, holt die Kopie über die Adresse: `curl -u "backup:$EASYPLAN_PASSWORD" -X POST -H "Origin: http://127.0.0.1:8080" http://127.0.0.1:8080/backup -o easyplan-$(date +%Y%m%d-%H%M%S).db`. Der `Origin`-Header muss zum `Host` der Anfrage passen, sonst antwortet der Server mit 403.
 
 ## 9. Sicherheit
 
-- Keine eingebaute Authentifizierung. Ausserhalb des Containers lauscht der Dienst nur auf `127.0.0.1`, im Image auf allen Schnittstellen des Containers, dort beschränkt die Portbindung der Compose-Datei den Zugriff auf den Loopback des Hosts. Zugriff und TLS regelt ein Reverse Proxy (Caddy, Traefik, Authentik, …). Die README enthält ein Caddy-Beispiel mit Basic Auth.
+- Ein Passwort schützt die ganze App (`EASYPLAN_PASSWORD` oder `EASYPLAN_PASSWORD_FILE`, siehe ADR-0010). Ohne Passwort startet sie nicht, nur `EASYPLAN_AUTH=off` schaltet den Login ab. Ausserhalb des Containers lauscht der Dienst nur auf `127.0.0.1`, im Image auf allen Schnittstellen des Containers, dort beschränkt die Portbindung der Compose-Datei den Zugriff auf den Loopback des Hosts. TLS regelt ein Reverse Proxy (Caddy, Traefik, …). Die README enthält ein Caddy-Beispiel.
 - Container als `nonroot` (UID 65532), Root-Dateisystem schreibgeschützt, Schreibzugriff nur auf `/data`, `no-new-privileges` und `cap_drop: ALL`.
 - CSRF-Schutz ohne Token: Der Server prüft bei jedem schreibenden Request (POST/PUT/DELETE), dass der `Origin`-Header zum `Host` passt (HTMX sendet ihn mit). Eingaben werden serverseitig validiert (Betrag > 0, gültiges Datum, bekanntes `unit`).
 - Der Reverse Proxy muss den `Host`-Header weitergeben: Der Vergleich ist immer gegen den `Host` der Anfrage, `X-Forwarded-Host` wird nicht ausgewertet. Caddy und Traefik setzen `Host` von Haus aus weiter, nginx braucht `proxy_set_header Host $host;`. Ohne erhaltenen `Host` sind alle Schreibzugriffe mit 403 abgelehnt, und die App sieht nur noch lesen.
