@@ -1,6 +1,6 @@
 # CI und Dependabot
 
-Drei Dateien im Repository kümmern sich um den automatischen Betrieb: der Workflow `.github/workflows/ci.yml` prüft jeden Stand, `.github/workflows/release.yml` veröffentlicht das Image, `.github/dependabot.yml` meldet neue Versionen von Abhängigkeiten.
+Vier Dateien im Repository kümmern sich um den automatischen Betrieb: der Workflow `.github/workflows/ci.yml` prüft jeden Stand, `.github/workflows/release.yml` veröffentlicht das Image, `.github/workflows/patch-release.yml` löst das bei Updates der Abhängigkeiten selbst aus, `.github/dependabot.yml` meldet neue Versionen von Abhängigkeiten.
 
 ## Der Workflow
 
@@ -127,7 +127,7 @@ Der Doku-Build landet im Ordner `site/`, der nicht im Repository liegt.
 
 ## Das Release
 
-Der Workflow `.github/workflows/release.yml` läuft, wenn ein Tag der Form `v1.2.3` gepusht wird. Er führt zuerst alle Prüfungen der CI aus. Nur wenn sie grün sind, baut er das Image für amd64 und arm64 und legt es unter `ghcr.io/heiligerg/easyplan` ab.
+Der Workflow `.github/workflows/release.yml` läuft, wenn ein Tag der Form `v1.2.3` gepusht wird. Er führt zuerst alle Prüfungen der CI aus. Nur wenn sie grün sind, baut er das Image für amd64 und arm64 und legt es unter `ghcr.io/heiligerg/easyplan` ab. Danach entsteht die Release-Seite auf GitHub.
 
 ```bash
 git tag -a v1.1.0 -m "EasyPlan 1.1.0"
@@ -135,6 +135,18 @@ git push origin v1.1.0
 ```
 
 Aus `v1.1.0` entstehen die Tags `1.1.0`, `1.1`, `1` und `latest`. Das Image trägt eine Stückliste (SBOM) und einen Herkunftsnachweis. Zugangsdaten braucht es nicht, der Workflow benutzt den Token des Laufs mit `packages: write`.
+
+### Patch-Versionen entstehen von selbst
+
+Der Workflow `.github/workflows/patch-release.yml` läuft, wenn ein Merge auf `master` die Datei `go.mod`, `go.sum` oder das `Dockerfile` ändert. Er vergleicht den Stand mit dem letzten Versions-Tag:
+
+| Änderung am Image seit dem letzten Tag | Was passiert |
+|---|---|
+| Nur `go.mod`, `go.sum` oder `Dockerfile` | Die nächste Patch-Version wird veröffentlicht, zum Beispiel `v1.1.1` nach `v1.1.0`. |
+| Auch der Code | Nichts. Die Version bestimmt ein Mensch und setzt den Tag. |
+| Keine, etwa nur Doku, CI oder Tests | Nichts. |
+
+So kommen Sicherheitsupdates ohne Handarbeit im Image an. Die Prüfungen sind dieselben wie bei einem Tag von Hand, der Tag entsteht erst nach dem Erfolg. Die Änderungen stehen auf der Release-Seite, das Changelog nennt nur Versionen mit Änderungen am Code. Der Workflow lässt sich unter Actions auch von Hand starten.
 
 ## Dependabot
 
