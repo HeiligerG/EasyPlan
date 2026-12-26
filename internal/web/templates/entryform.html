@@ -24,6 +24,14 @@
 </div>
 
 <div class="field">
+<label for="category">Kategorie (optional)</label>
+<input id="category" name="category" type="text" value="{{.Data.Values.Category}}" maxlength="30" list="categories" autocomplete="off" aria-describedby="category-hint{{if index .Errors "category"}} category-error{{end}}"{{if index .Errors "category"}} aria-invalid="true"{{end}}>
+<datalist id="categories">{{range .Data.Categories}}<option value="{{.Name}}"></option>{{end}}</datalist>
+<p class="field-hint" id="category-hint">Frei wählbar, zum Beispiel Abos. Die Farbe kommt von selbst.</p>
+{{with index .Errors "category"}}<p class="field-error" id="category-error" role="alert">{{.}}</p>{{end}}
+</div>
+
+<div class="field">
 <label for="amount">Betrag in Franken</label>
 <input id="amount" name="amount" type="text" value="{{.Data.Values.Amount}}" inputmode="decimal" autocomplete="off" required aria-describedby="amount-hint{{if index .Errors "amount"}} amount-error{{end}}"{{if index .Errors "amount"}} aria-invalid="true"{{end}}>
 <p class="field-hint" id="amount-hint">Höchstens zwei Nachkommastellen, zum Beispiel 12.50.</p>

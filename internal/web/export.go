@@ -61,7 +61,7 @@ func writeCSV(w io.Writer, accounts []store.Account, entries []store.Entry) erro
 		grouped[entry.AccountID] = append(grouped[entry.AccountID], entry)
 	}
 
-	rows := [][]string{{"Konto", "Konto aktiv", "Name", "Betrag CHF", "Rhythmus", "Start", "Ende", "Notiz"}}
+	rows := [][]string{{"Konto", "Konto aktiv", "Name", "Kategorie", "Betrag CHF", "Rhythmus", "Start", "Ende", "Notiz"}}
 	for _, account := range accounts {
 		active := "ja"
 		if !account.IsActive {
@@ -76,6 +76,7 @@ func writeCSV(w io.Writer, accounts []store.Account, entries []store.Entry) erro
 				csvText(account.Name),
 				active,
 				csvText(entry.Name),
+				csvText(entry.Category),
 				fmt.Sprintf("%d.%02d", entry.AmountMinor/100, entry.AmountMinor%100),
 				RhythmText(entry.Entry),
 				FormatISODate(entry.StartDate),

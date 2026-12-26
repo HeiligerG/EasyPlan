@@ -24,7 +24,7 @@
 <tbody>
 {{range .Entries}}
 <tr>
-<th scope="row"><a class="entry-link" href="/entries/{{.ID}}">{{.Name}}</a></th>
+<th scope="row"><a class="entry-link" href="/entries/{{.ID}}">{{.Name}}</a>{{with .Category}}{{if .Name}}<span class="category category--{{.Color}}">{{.Name}}</span>{{end}}{{end}}</th>
 <td class="amount">{{money .Amount}}</td>
 <td>{{.Rhythm}}</td>
 <td>{{.Start}}</td>

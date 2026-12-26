@@ -17,7 +17,7 @@ func TestEntriesExport(t *testing.T) {
 	createEntry(t, a, plan.Entry{
 		AccountID: sparen.ID, Name: "=1+1", AmountMinor: 1205, Unit: plan.Year, Interval: 2,
 		StartDate: mustDay(t, "2026-02-15"), EndsOn: dayPtr(t, "2030-02-15"),
-		Notes: "Zeile 1\nmit; und \"Zitat\"",
+		Category: "Abos", Notes: "Zeile 1\nmit; und \"Zitat\"",
 	})
 	createEntry(t, a, monthlyEntry(t, lifestyle.ID, "Bücher", 200000, "2026-01-01"))
 	if err := a.store.SetAccountActive(t.Context(), sparen.ID, false); err != nil {
@@ -43,9 +43,9 @@ func TestEntriesExport(t *testing.T) {
 		t.Fatal(err)
 	}
 	want := [][]string{
-		{"Konto", "Konto aktiv", "Name", "Betrag CHF", "Rhythmus", "Start", "Ende", "Notiz"},
-		{"Lifestyle", "ja", "Bücher", "2000.00", "monatlich", "2026-01-01", "", ""},
-		{"Sparen", "nein", "'=1+1", "12.05", "alle 2 Jahre", "2026-02-15", "2030-02-15", "Zeile 1\nmit; und \"Zitat\""},
+		{"Konto", "Konto aktiv", "Name", "Kategorie", "Betrag CHF", "Rhythmus", "Start", "Ende", "Notiz"},
+		{"Lifestyle", "ja", "Bücher", "", "2000.00", "monatlich", "2026-01-01", "", ""},
+		{"Sparen", "nein", "'=1+1", "Abos", "12.05", "alle 2 Jahre", "2026-02-15", "2030-02-15", "Zeile 1\nmit; und \"Zitat\""},
 	}
 	if !slices.EqualFunc(rows, want, slices.Equal[[]string]) {
 		t.Errorf("the rows are\n%q\nwant\n%q", rows, want)
