@@ -5,7 +5,7 @@ EasyPlan ist ein Binary. Es startet einen HTTP-Server, öffnet eine SQLite-Datei
 ## Starten
 
 ```bash
-EASYPLAN_DATA=./data go run ./cmd/easyplan
+EASYPLAN_AUTH=off EASYPLAN_DATA=./data go run ./cmd/easyplan
 ```
 
 Der Server hört danach auf `EASYPLAN_ADDR` und legt die Datenbank im Datenordner an. Beim Start schreibt er eine Zeile ins Log:
@@ -25,21 +25,26 @@ Die Konfiguration kommt aus der Umgebung. Es gibt keine Einstellungsseite und ke
 | `EASYPLAN_ADDR` | `127.0.0.1:8080` | `:8080` | Die Adresse, auf der der Server hört |
 | `EASYPLAN_DATA` | `/data` | `/data` | Der Ordner mit der SQLite-Datei `easyplan.db` |
 | `TZ` | `Europe/Zurich` | `Europe/Zurich` | Die Zeitzone der Anwendung |
+| `EASYPLAN_PASSWORD` | – | – | Das Passwort des Logins, mindestens 12 Zeichen |
+| `EASYPLAN_PASSWORD_FILE` | – | – | Eine Datei mit dem Passwort, statt der Variable |
+| `EASYPLAN_AUTH` | `on` | `on` | `off` schaltet den Login ab |
 
 Eine leere Variable zählt wie nicht gesetzt, dann greift der Standardwert.
 
 !!! note "Der Standardwert ist der Loopback"
-    Ausserhalb von Docker hört der Server auf `127.0.0.1:8080`. EasyPlan hat keine eigene Authentifizierung, der Zugriff soll ein Reverse Proxy regeln. Der Standardwert hält die App deshalb von aussen zu.
+    Ausserhalb von Docker hört der Server auf `127.0.0.1:8080`. Die App spricht nur HTTP, TLS macht ein Reverse Proxy. Der Standardwert hält sie deshalb von aussen zu.
 
     Wer sie breiter hören lassen will, setzt die Variable ausdrücklich:
 
     ```bash
-    EASYPLAN_ADDR=:8080 EASYPLAN_DATA=./data go run ./cmd/easyplan
+    EASYPLAN_ADDR=:8080 EASYPLAN_PASSWORD='ein-langes-passwort' EASYPLAN_DATA=./data go run ./cmd/easyplan
     ```
 
     Im Container-Image ist `EASYPLAN_ADDR` auf `:8080` gestellt, weil der Server dort auf allen Schnittstellen des Containers hören muss, damit der gemappte Port ankommt. Dort entscheidet der Host, was erreichbar ist. Die Regel ist als [ADR-0008: Bind-Default und Image-Override](../adr/0008-bind-default-und-image-override.md) festgehalten.
 
 `EASYPLAN_DATA` ist auch ausserhalb von Docker `/data`. Für die Entwicklung setzt man deshalb `EASYPLAN_DATA=./data`, sonst braucht das Anlegen des Ordners Root-Rechte.
+
+Ohne Passwort bricht der Start ab, ausser `EASYPLAN_AUTH` steht auf `off`. Ein Passwort zusammen mit `off` und beide Quellen für das Passwort zusammen sind ebenfalls ein Fehler. Der Login steht unter [Sicherheit](sicherheit.md).
 
 ## Der Datenordner
 

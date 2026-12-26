@@ -4,10 +4,10 @@
 # The service listens on 127.0.0.1 only, access is handled by a reverse proxy.
 services:
   easyplan:
-    # The public image of the releases, the tag 1 follows every 1.x version.
+    # The public image of the releases, the tag 2 follows every 2.x version.
     # To run your own build instead: docker build -t easyplan:local . and
     # EASYPLAN_IMAGE=easyplan:local docker compose up -d
-    image: ${EASYPLAN_IMAGE:-ghcr.io/heiligerg/easyplan:1}
+    image: ${EASYPLAN_IMAGE:-ghcr.io/heiligerg/easyplan:2}
     restart: unless-stopped
     # The root file system stays read-only, only /data is written.
     read_only: true
@@ -23,6 +23,10 @@ services:
       - ./data:/data
     environment:
       TZ: Europe/Zurich
+      # The login, see .env.example. The program does not start without a
+      # password unless EASYPLAN_AUTH is off.
+      EASYPLAN_PASSWORD: ${EASYPLAN_PASSWORD:-}
+      EASYPLAN_AUTH: ${EASYPLAN_AUTH:-on}
       # EASYPLAN_ADDR and EASYPLAN_DATA are set by the image (see Dockerfile).
     security_opt:
       - no-new-privileges:true

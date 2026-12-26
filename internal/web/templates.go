@@ -26,6 +26,8 @@ var pages = []string{
 	"timeline",
 	"accounts",
 	"accountedit",
+	"login",
+	"logout",
 	notFoundPage,
 	errorPage,
 }

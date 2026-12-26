@@ -13,6 +13,7 @@ Ein ADR hält eine Entscheidung fest, die das Projekt prägt: Kontext, Entscheid
 | [ADR-0007](0007-backup-als-post.md) | Backup als POST mit temporärer Datei im Datenordner | accepted | 2026-10-31 |
 | [ADR-0008](0008-bind-default-und-image-override.md) | Bind-Default `127.0.0.1:8080` und Image-Override `:8080` | accepted | 2026-10-31 |
 | [ADR-0009](0009-dependabot-update-policy-go.md) | Update-Policy für Go (Patch automatisch, Minor und Major von Hand) | accepted | 2026-10-31 |
+| [ADR-0010](0010-login-mit-einem-passwort.md) | Login mit einem Passwort | accepted | 2026-12-26 |
 
 ADR-0007 wurde am 2026-11-01 nach dem Review von Phase 3 in der Begründung korrigiert. Die Entscheidung selbst ist unverändert, das ADR bleibt als Dokument stehen.
 

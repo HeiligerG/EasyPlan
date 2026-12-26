@@ -30,3 +30,6 @@ requirements-docs.txt
 .vscode/
 *.swp
 .DS_Store
+
+# The password of the login
+.env

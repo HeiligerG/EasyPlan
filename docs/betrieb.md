@@ -79,7 +79,7 @@ Die Rechte des Ordners selbst bleiben, der Inhalt gehört dem Container. Weitere
 ```yaml
 services:
   easyplan:
-    image: ${EASYPLAN_IMAGE:-ghcr.io/heiligerg/easyplan:1}
+    image: ${EASYPLAN_IMAGE:-ghcr.io/heiligerg/easyplan:2}
     restart: unless-stopped
     read_only: true
     stop_grace_period: 15s
@@ -89,6 +89,8 @@ services:
       - ./data:/data
     environment:
       TZ: Europe/Zurich
+      EASYPLAN_PASSWORD: ${EASYPLAN_PASSWORD:-}
+      EASYPLAN_AUTH: ${EASYPLAN_AUTH:-on}
     security_opt:
       - no-new-privileges:true
     cap_drop:
@@ -109,7 +111,7 @@ Die Zeilen, die den Betrieb tragen:
 | `./data:/data` | Die Daten liegen neben der Compose-Datei und überstehen ein Ersetzen des Containers. |
 | `restart: unless-stopped` | Der Container startet nach einem Neustart des Hosts wieder. |
 | `security_opt` / `cap_drop` | `no-new-privileges:true` und `cap_drop: [ALL]` nehmen dem Container alle Rechte, die er nicht braucht. |
-| `image` | Das öffentliche Image. Der Tag `1` folgt allen Versionen 1.x, `EASYPLAN_IMAGE` ersetzt es durch ein anderes. |
+| `image` | Das öffentliche Image. Der Tag `2` folgt allen Versionen 2.x, `EASYPLAN_IMAGE` ersetzt es durch ein anderes. |
 | `stop_grace_period: 15s` | Die Zeit, die der Container beim Stoppen bekommt. Sie ist länger als die zehn Sekunden, die das Binary für das Beenden braucht, damit der Server seine Anfragen noch beenden kann. |
 | `logging` | Die Rotation des Container-Logs: `json-file` mit `max-size: 10m` und `max-file: 3`. Das Log bleibt damit auf etwa 30 MB begrenzt. |
 
@@ -125,7 +127,7 @@ Die Zeilen, die den Betrieb tragen:
 
 ### Die Portbindung im LAN
 
-`docker run -p 8080:8080` ohne den Teil `127.0.0.1:` bindet den Port auf alle Schnittstellen des Hosts. Die Anwendung ist dann im Netz erreichbar, ohne Anmeldung und ohne TLS, und mit ihr auch der Download des Backups mit der ganzen Datenbank.
+`docker run -p 8080:8080` ohne den Teil `127.0.0.1:` bindet den Port auf alle Schnittstellen des Hosts. Die Anwendung ist dann im Netz erreichbar, ohne TLS, und das Passwort geht im Klartext durch das Netz.
 
 Die Form `127.0.0.1:8080:8080` ist darum Pflicht. Sie bindet den Port nur auf dem Loopback des Hosts, von aussen braucht es einen Reverse Proxy, siehe [Sicherheit](features/sicherheit.md).
 
@@ -139,6 +141,10 @@ curl -fsSLO https://raw.githubusercontent.com/HeiligerG/EasyPlan/master/compose.
 
 # Der Datenordner gehört dem Nutzer 65532 (nonroot) des Containers.
 sudo chown 65532:65532 ./data
+
+# Das Passwort für den Login, mindestens 12 Zeichen
+install -m 600 /dev/null .env
+printf "EASYPLAN_PASSWORD='%s'\n" 'hier-dein-langes-passwort' > .env
 
 docker compose up -d
 ```
@@ -167,7 +173,7 @@ docker compose ps
 
 ```text
 NAME                  IMAGE                          STATUS                   PORTS
-easyplan-easyplan-1   ghcr.io/heiligerg/easyplan:1   Up 2 minutes (healthy)   127.0.0.1:8080->8080/tcp
+easyplan-easyplan-1   ghcr.io/heiligerg/easyplan:2   Up 2 minutes (healthy)   127.0.0.1:8080->8080/tcp
 ```
 
 In der Spalte `STATUS` steht `healthy`, sobald der Healthcheck des Containers erfolgreich war. Nach einem Neustart des Containers kann es bis zu zehn Sekunden dauern, bis der erste Check läuft.
@@ -262,7 +268,7 @@ docker compose pull
 docker compose up -d
 ```
 
-`docker compose pull` holt das neueste Image des Tags `1`, `docker compose up -d` ersetzt den Container durch einen mit dem neuen Image.
+`docker compose pull` holt das neueste Image des Tags `2`, `docker compose up -d` ersetzt den Container durch einen mit dem neuen Image.
 
 Die Basis-Images werden nicht von Hand aktualisiert. Dependabot bringt neue Digests in einem Pull Request, der mit dem `Dockerfile` kommt, siehe [CI und Dependabot](ci.md).
 
@@ -272,7 +278,7 @@ Der Start des neuen Containers führt die offenen Migrationen aus. Ist die Daten
 
 ## Was der Container nicht kann
 
-- **Keine Authentifizierung.** EasyPlan hat keine eigene Anmeldung. Der Zugriff gehört hinter einen Reverse Proxy, siehe [Sicherheit](features/sicherheit.md).
+- **Kein TLS.** EasyPlan spricht nur HTTP. Für den Zugriff aus dem Netz gehört ein Reverse Proxy davor, siehe [Sicherheit](features/sicherheit.md).
 - **Kein Speicher ausserhalb von `/data`.** Das Root-Dateisystem ist unbeschreibbar, auch nicht für ein Log.
 - **Kein Netzwerkdateisystem.** Siehe die Warnung zum WAL-Modus weiter oben.
 - **Keine mehreren Instanzen auf derselben Datei.** Zwei gleichzeitige Erststarts auf einer brandneuen Datei können sporadisch `SQLITE_BUSY` melden, siehe [Datenspeicher](features/datenspeicher.md).

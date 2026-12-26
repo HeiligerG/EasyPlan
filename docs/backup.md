@@ -152,7 +152,7 @@ Die Oberfläche ist für den Betrieb gedacht, nicht für ein Backup-Programm. F�
 Die Adresse des Backups lässt sich auch von aussen aufrufen. Der Header `Origin` muss mitgeschickt werden, sonst antwortet der Server mit 403:
 
 ```bash
-curl -fsS -X POST \
+curl -fsS -u "backup:$EASYPLAN_PASSWORD" -X POST \
   -H "Origin: http://127.0.0.1:8080" \
   http://127.0.0.1:8080/backup \
   -o "easyplan-$(date +%Y%m%d-%H%M%S).db"

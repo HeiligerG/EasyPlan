@@ -12,7 +12,7 @@ Konzept.md ist die Quelle der Wahrheit für Datenmodell, Berechnung, Sicherheit 
 - Ein Binary, eine SQLite-Datei, keine weiteren Dienste.
 - Go mit Standardbibliothek, SQLite über `modernc.org/sqlite` (ohne CGO), HTMX und CSS als eingebettete Dateien. Kein Node, kein Frontend-Build, kein ORM.
 - Konfiguration über Umgebungsvariablen, keine Einstellungsseite.
-- Keine eigene Authentifizierung, Zugriff regelt ein Reverse Proxy.
+- Ein eingebauter Login mit einem Passwort aus der Umgebung, keine Benutzerverwaltung (ADR-0010).
 - Berechnungen werden live gemacht, es werden keine abgeleiteten Daten gespeichert.
 
 ## Befehle
@@ -20,7 +20,7 @@ Konzept.md ist die Quelle der Wahrheit für Datenmodell, Berechnung, Sicherheit 
 ```sh
 go vet ./...
 go test ./...
-EASYPLAN_DATA=./data go run ./cmd/easyplan
+EASYPLAN_AUTH=off EASYPLAN_DATA=./data go run ./cmd/easyplan
 ```
 
 Später zusätzlich `mkdocs build --strict` (Doku liegt unter `docs/`).

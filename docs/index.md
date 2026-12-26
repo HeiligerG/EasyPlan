@@ -25,7 +25,7 @@ Phase 3 von 3 ist abgeschlossen: die Berechnung, der Datenspeicher, die Web-Ober
 - Ein Binary, eine SQLite-Datei, keine weiteren Dienste.
 - Go mit Standardbibliothek, SQLite über `modernc.org/sqlite` ohne CGO, HTMX und CSS als eingebettete Dateien. Kein Node, kein Build-Schritt fürs Frontend, kein ORM.
 - Konfiguration über Umgebungsvariablen, keine Einstellungsseite.
-- Keine eigene Authentifizierung, der Zugriff regelt ein Reverse Proxy.
+- Ein eingebauter Login mit einem Passwort aus der Umgebung, keine Benutzerverwaltung.
 - Berechnungen entstehen bei Bedarf live, es werden keine abgeleiteten Daten gespeichert.
 
 ## Schnellstart mit Docker
@@ -36,6 +36,10 @@ curl -fsSLO https://raw.githubusercontent.com/HeiligerG/EasyPlan/master/compose.
 
 # Der Datenordner gehört dem Nutzer 65532 (nonroot) des Containers.
 sudo chown 65532:65532 ./data
+
+# Das Passwort für den Login, mindestens 12 Zeichen
+install -m 600 /dev/null .env
+printf "EASYPLAN_PASSWORD='%s'\n" 'hier-dein-langes-passwort' > .env
 
 docker compose up -d
 curl -fsS http://127.0.0.1:8080/health
@@ -54,7 +58,7 @@ Die ganze Anleitung steht unter [Betrieb](betrieb.md).
 Go 1.27.5 oder neuer ist nötig (`go.mod`).
 
 ```bash
-export EASYPLAN_DATA=./data
+export EASYPLAN_DATA=./data EASYPLAN_AUTH=off
 go run ./cmd/easyplan
 ```
 
@@ -64,7 +68,7 @@ Der Server hört danach auf `EASYPLAN_ADDR` und legt die Datenbank `easyplan.db`
 time=2026-10-31T19:00:00.000+01:00 level=INFO msg="easyplan started" addr=127.0.0.1:8080 data=./data database=data/easyplan.db tz=Europe/Zurich
 ```
 
-Ausserhalb von Docker hört der Server auf dem Loopback, weil die App keine eigene Authentifizierung hat. Wer sie breiter hören lassen will, setzt `EASYPLAN_ADDR` ausdrücklich, etwa `EASYPLAN_ADDR=:8080`.
+Ausserhalb von Docker hört der Server auf dem Loopback, damit nichts ungewollt im Netz steht. Wer sie breiter hören lassen will, setzt `EASYPLAN_ADDR` ausdrücklich, etwa `EASYPLAN_ADDR=:8080`.
 
 ## Die Umgebungsvariablen
 
@@ -73,6 +77,9 @@ Ausserhalb von Docker hört der Server auf dem Loopback, weil die App keine eige
 | `EASYPLAN_ADDR` | `127.0.0.1:8080` | `:8080` | Die Adresse, auf der der Server hört |
 | `EASYPLAN_DATA` | `/data` | `/data` | Der Ordner mit der SQLite-Datei |
 | `TZ` | `Europe/Zurich` | `Europe/Zurich` | Die Zeitzone der Anwendung |
+| `EASYPLAN_PASSWORD` | – | – | Das Passwort des Logins, mindestens 12 Zeichen |
+| `EASYPLAN_PASSWORD_FILE` | – | – | Eine Datei mit dem Passwort, statt der Variable |
+| `EASYPLAN_AUTH` | `on` | `on` | `off` schaltet den Login ab |
 
 ## Weiterführend
 

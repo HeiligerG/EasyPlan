@@ -1,0 +1,10 @@
+{{define "content"}}
+<h2>Abmelden</h2>
+<div class="card">
+<p>„Überall abmelden“ beendet die Anmeldung auf allen Geräten, zum Beispiel wenn ein Handy verloren ging.</p>
+<div class="actions">
+<form method="post" action="/logout"><button type="submit">Dieses Gerät abmelden</button></form>
+<form method="post" action="/logout"><input type="hidden" name="scope" value="all"><button type="submit" class="secondary">Überall abmelden</button></form>
+</div>
+</div>
+{{end}}

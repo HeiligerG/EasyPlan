@@ -35,6 +35,11 @@ type Store interface {
 	CreateEntry(ctx context.Context, entry plan.Entry) (int64, error)
 	UpdateEntry(ctx context.Context, entry plan.Entry) error
 	DeleteEntry(ctx context.Context, id int64) error
+	CreateSession(ctx context.Context, key []byte, now, expires time.Time) error
+	SessionExpiry(ctx context.Context, key []byte, now time.Time) (time.Time, error)
+	ExtendSession(ctx context.Context, key []byte, expires time.Time) error
+	DeleteSession(ctx context.Context, key []byte) error
+	DeleteAllSessions(ctx context.Context) error
 	// Ping checks that the database can be reached. The health check of the
 	// application uses it.
 	Ping(ctx context.Context) error
@@ -69,6 +74,9 @@ type Options struct {
 	// directory, so the backup works even when the file system of the
 	// container is read-only.
 	BackupDir string
+	// Password protects the interface with a login. It defaults to the empty
+	// string, then there is no login and every request passes.
+	Password string
 }
 
 // server holds the state that the handlers share.
@@ -80,12 +88,15 @@ type server struct {
 	templates map[string]*template.Template
 	static    http.Handler
 	backupDir string
+	password  string
+	attempts  attemptLimit
 }
 
 // New returns the HTTP handler of the application.
 //
-// The handler serves the pages of the interface, the embedded static files
-// and rejects the writing requests that come from a foreign origin.
+// The handler serves the pages of the interface and the embedded static files.
+// It rejects the writing requests that come from a foreign origin and, when a
+// password is set, the visitors without a login.
 func New(opts Options) (http.Handler, error) {
 	if opts.Store == nil {
 		return nil, errors.New("web: no store given")
@@ -97,6 +108,7 @@ func New(opts Options) (http.Handler, error) {
 		location:  opts.Location,
 		logger:    opts.Logger,
 		backupDir: opts.BackupDir,
+		password:  opts.Password,
 	}
 	if s.now == nil {
 		s.now = time.Now
@@ -120,7 +132,7 @@ func New(opts Options) (http.Handler, error) {
 	mux := http.NewServeMux()
 	s.routes(mux)
 
-	return s.securityHeaders(s.originCheck(mux)), nil
+	return s.securityHeaders(s.originCheck(s.authenticate(mux))), nil
 }
 
 // routes registers the routes of the application.
@@ -136,6 +148,10 @@ func New(opts Options) (http.Handler, error) {
 // with the page for 404.
 func (s *server) routes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /health", s.healthPage)
+	mux.HandleFunc("GET /login", s.loginPage)
+	mux.HandleFunc("POST /login", s.login)
+	mux.HandleFunc("GET /logout", s.logoutPage)
+	mux.HandleFunc("POST /logout", s.logout)
 	mux.HandleFunc("GET /{$}", s.dashboardPage)
 	mux.HandleFunc("GET /entries", s.entriesPage)
 	mux.HandleFunc("GET /entries/new", s.entryNewPage)
@@ -189,6 +205,12 @@ type PageData struct {
 	// possible. The rendering sets the flag, so every page shows the button
 	// when the backup works.
 	BackupAvailable bool
+	// LoginEnabled reports whether the link of the logout is shown. The
+	// rendering sets the flag.
+	LoginEnabled bool
+	// Bare leaves the navigation and the footer away. The page of the login
+	// uses it, its visitor cannot reach the other pages yet.
+	Bare bool
 }
 
 // render writes a page to the response.
@@ -208,6 +230,7 @@ func (s *server) render(w http.ResponseWriter, status int, page string, data Pag
 	// The button of the backup belongs to the layout, so the flag is set
 	// here and not by every handler.
 	data.BackupAvailable = s.backupDir != ""
+	data.LoginEnabled = s.password != ""
 
 	var buffer bytes.Buffer
 	if err := tmpl.ExecuteTemplate(&buffer, layoutTemplate, data); err != nil {

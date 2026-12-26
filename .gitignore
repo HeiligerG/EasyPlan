@@ -35,3 +35,6 @@
 !.kilo/skill-proposals/README.md
 
 # Note: .kilo/plans/ is tracked on purpose, it holds the project plan.
+
+# The password of the login
+.env

@@ -21,6 +21,7 @@ import (
 	"strings"
 	"syscall"
 	"time"
+	"unicode/utf8"
 
 	"github.com/HeiligerG/EasyPlan/internal/store"
 	"github.com/HeiligerG/EasyPlan/internal/web"
@@ -42,6 +43,10 @@ const (
 	defaultData = "/data"
 	defaultTZ   = "Europe/Zurich"
 
+	// minPasswordLength is the number of characters a password needs at
+	// least.
+	minPasswordLength = 12
+
 	// databaseName is the name of the SQLite file in the data directory.
 	databaseName = "easyplan.db"
 
@@ -60,6 +65,9 @@ type config struct {
 	addr string
 	data string
 	tz   string
+	// password protects the interface. It is empty when the login is switched
+	// off.
+	password string
 }
 
 func main() {
@@ -83,10 +91,17 @@ func run(args []string) error {
 		}
 	}
 
+	cfg := readConfig()
+	password, err := readPassword()
+	if err != nil {
+		return err
+	}
+	cfg.password = password
+
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
-	return serve(ctx, readConfig())
+	return serve(ctx, cfg)
 }
 
 // healthcheck asks the running application whether it is healthy.
@@ -214,9 +229,14 @@ func serve(ctx context.Context, cfg config) error {
 		// the backup works even when the file system of the container is
 		// read-only.
 		BackupDir: cfg.data,
+		Password:  cfg.password,
 	})
 	if err != nil {
 		return err
+	}
+
+	if cfg.password == "" {
+		logger.Warn("the login is switched off, everybody who reaches the address sees and changes everything")
 	}
 
 	server := &http.Server{
@@ -266,6 +286,46 @@ func readConfig() config {
 		data: envOrDefault("EASYPLAN_DATA", defaultData),
 		tz:   envOrDefault("TZ", defaultTZ),
 	}
+}
+
+// readPassword returns the password of the login from the environment.
+//
+// The password comes from EASYPLAN_PASSWORD or from the file that
+// EASYPLAN_PASSWORD_FILE names. Without a password the program does not start:
+// a forgotten variable must not lead to an open application. The login is only
+// switched off by EASYPLAN_AUTH=off, the password is empty then.
+func readPassword() (string, error) {
+	password, file := os.Getenv("EASYPLAN_PASSWORD"), os.Getenv("EASYPLAN_PASSWORD_FILE")
+
+	switch auth := envOrDefault("EASYPLAN_AUTH", "on"); auth {
+	case "on":
+	case "off":
+		if password != "" || file != "" {
+			return "", errors.New("EASYPLAN_AUTH=off contradicts the password that is set, remove one of them")
+		}
+		return "", nil
+	default:
+		return "", fmt.Errorf("EASYPLAN_AUTH is %q, want on or off", auth)
+	}
+
+	if password != "" && file != "" {
+		return "", errors.New("EASYPLAN_PASSWORD and EASYPLAN_PASSWORD_FILE are both set, remove one of them")
+	}
+	if file != "" {
+		content, err := os.ReadFile(file)
+		if err != nil {
+			return "", fmt.Errorf("cannot read the password: %w", err)
+		}
+		// An editor and most tools end a file with a line break.
+		password = strings.TrimRight(string(content), "\r\n")
+	}
+	if password == "" {
+		return "", errors.New("no password is set: set EASYPLAN_PASSWORD or EASYPLAN_PASSWORD_FILE, or EASYPLAN_AUTH=off when a reverse proxy does the login")
+	}
+	if utf8.RuneCountInString(password) < minPasswordLength {
+		return "", fmt.Errorf("the password is too short, it needs at least %d characters", minPasswordLength)
+	}
+	return password, nil
 }
 
 // readAddr returns the listen address from the environment, applying the

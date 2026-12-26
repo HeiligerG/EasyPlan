@@ -1,6 +1,23 @@
 # Sicherheit
 
-EasyPlan hat keine eigene Authentifizierung. Der Zugriff regelt ein Reverse Proxy, so wie es `Konzept.md` §9 vorsieht. Was die Anwendung selbst schützt, sind die schreibenden Zugriffe: sie kommen nur an, wenn sie vom selben Ursprung stammen.
+EasyPlan schützt alle Seiten mit einem Passwort. Schreibende Zugriffe kommen zusätzlich nur an, wenn sie vom selben Ursprung stammen. TLS regelt ein Reverse Proxy.
+
+## Der Login
+
+Ohne Anmeldung erreichbar sind nur `/health`, `/login` und die Dateien unter `/static/`. Alles andere führt zur Seite `/login` und nach der Anmeldung zurück zur gewünschten Seite. Die Entscheidung steht in [ADR-0010](../adr/0010-login-mit-einem-passwort.md).
+
+| Regel | Wert |
+|---|---|
+| Länge des Passworts | mindestens 12 Zeichen |
+| Dauer einer Sitzung | 30 Tage nach dem letzten Besuch |
+| Falsche Passwörter | 10, danach eines alle 30 Sekunden, für alle Besucher zusammen |
+| Cookie | `HttpOnly`, `SameSite=Lax`, hinter HTTPS `Secure` |
+
+- Der Proxy muss `X-Forwarded-Proto` setzen, damit das Cookie `Secure` wird. Caddy und Traefik tun das von selbst, nginx braucht `proxy_set_header X-Forwarded-Proto $scheme;`.
+- In der Datenbank und damit im Backup steht weder das Passwort noch ein Token, mit dem man sich anmelden könnte.
+- Ein neues Passwort oder „Überall abmelden“ beendet alle Sitzungen.
+- Ein falsches Passwort steht als `login failed` im Log, ohne das Passwort.
+- `POST /backup` nimmt das Passwort auch über HTTP Basic an, damit ein Skript die Kopie holen kann.
 
 ## Die Prüfung der Herkunft
 
@@ -63,7 +80,7 @@ Die Adresse `POST /backup` ist darum die einzige schreibende Adresse, die Daten 
 - Der Download trägt `Cache-Control: no-store`, damit keine Kopie in einem Zwischencache liegen bleibt.
 - Der Knopf steht im Seitenfuss und heisst „Backup herunterladen“. Die Datei bekommt einen Namen mit der Zeit des Backups.
 
-Damit kann kein Link, kein Prefetch und kein Suchroboter ein Backup auslösen. Es braucht die Oberfläche selbst und eine passende Herkunft.
+Damit kann kein Link, kein Prefetch und kein Suchroboter ein Backup auslösen. Es braucht die Anmeldung und eine passende Herkunft.
 
 Dass eine fremde Seite die Antwort nicht lesen kann, regelt die Same-Origin-Policy des Browsers, unabhängig von der Methode. Die Prüfung der Herkunft verhindert zusätzlich, dass das Backup überhaupt anstossen wird.
 
