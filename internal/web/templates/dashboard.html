@@ -10,6 +10,23 @@
 <div class="stat"><dt>Reserve {{.Data.Days}} Tage</dt><dd>{{money .Data.Summary.Total.Reserve}}</dd></div>
 </dl>
 
+{{if .Data.Upcoming}}
+<section class="card">
+<h3 class="card__title" id="upcoming">Als Nächstes fällig</h3>
+<ul class="list timeline-list" aria-labelledby="upcoming">
+{{range .Data.Upcoming}}
+<li class="list__item timeline-item{{if .Soon}} timeline-item--soon{{end}}">
+<time class="timeline-item__date" datetime="{{isodate .Date}}">{{.DateText}}</time>
+<p class="timeline-item__name">{{.Name}}</p>
+<p class="timeline-item__account">{{.Due}} · {{.Account}}</p>
+<p class="timeline-item__amount">{{money .Amount}}</p>
+</li>
+{{end}}
+</ul>
+<p><a href="/timeline">Ganze Timeline</a></p>
+</section>
+{{end}}
+
 <div class="toolbar">
 <h3 id="reserve-days">Reserve für die nächsten</h3>
 <nav class="periods" aria-labelledby="reserve-days">

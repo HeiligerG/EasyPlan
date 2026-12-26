@@ -1,9 +1,12 @@
 package web
 
 import (
+	"fmt"
 	"net/http"
 	"strconv"
 	"time"
+
+	"github.com/HeiligerG/EasyPlan/internal/store"
 )
 
 // reserveDays are the numbers of days the reserve can be shown for.
@@ -39,14 +42,21 @@ func (s *server) dashboardPage(w http.ResponseWriter, r *http.Request) {
 
 	days := parseReserveDays(r.URL.Query().Get("n"))
 
+	upcoming, err := upcomingPayments(accounts, entries, today)
+	if err != nil {
+		s.internalError(w, r, err)
+		return
+	}
+
 	s.render(w, http.StatusOK, "dashboard", PageData{
 		Title:  "Dashboard",
 		Active: "dashboard",
 		Data: dashboardData{
-			Today:   today,
-			Days:    days,
-			Options: reserveDays,
-			Summary: BuildSummary(accounts, entries, today, days),
+			Today:    today,
+			Days:     days,
+			Options:  reserveDays,
+			Summary:  BuildSummary(accounts, entries, today, days),
+			Upcoming: upcoming,
 		},
 	})
 }
@@ -61,6 +71,8 @@ type dashboardData struct {
 	Options []int
 	// Summary holds the values of the accounts and the total.
 	Summary Summary
+	// Upcoming holds the next payments of all accounts.
+	Upcoming []UpcomingPayment
 }
 
 // parseReserveDays returns the number of days of the query parameter.
@@ -82,4 +94,63 @@ func parseReserveDays(value string) int {
 		}
 	}
 	return defaultReserveDays
+}
+
+// upcomingCount is the number of the payments the dashboard shows. The
+// timeline shows all of them.
+const upcomingCount = 5
+
+// soonDays is the number of days before a payment is marked as soon.
+const soonDays = 3
+
+// UpcomingPayment is one of the next payments of the dashboard.
+type UpcomingPayment struct {
+	TimelineEvent
+	// Due is the distance to today in words, as "morgen" or "in 5 Tagen".
+	Due string
+	// Soon reports whether the payment is due within the next days.
+	Soon bool
+}
+
+// upcomingPayments returns the next payments of all active accounts.
+//
+// They are the first payments of the timeline, so both pages always agree. A
+// payment that is more than twelve months away is therefore not shown.
+func upcomingPayments(accounts []store.Account, entries []store.Entry, today time.Time) ([]UpcomingPayment, error) {
+	timeline, err := BuildTimeline(accounts, entries, today, 0)
+	if err != nil {
+		return nil, err
+	}
+	var upcoming []UpcomingPayment
+	for _, month := range timeline.Months {
+		for _, event := range month.Events {
+			if len(upcoming) == upcomingCount {
+				return upcoming, nil
+			}
+			days := daysUntil(today, event.Date)
+			upcoming = append(upcoming, UpcomingPayment{TimelineEvent: event, Due: dueText(days), Soon: days <= soonDays})
+		}
+	}
+	return upcoming, nil
+}
+
+// daysUntil returns the number of calendar days from one day to another. The
+// days are compared in UTC, so a change to summer time does not matter.
+func daysUntil(from, to time.Time) int {
+	utcDay := func(t time.Time) time.Time {
+		year, month, day := t.Date()
+		return time.Date(year, month, day, 0, 0, 0, 0, time.UTC)
+	}
+	return int(utcDay(to).Sub(utcDay(from)).Hours() / 24)
+}
+
+// dueText returns the distance to a payment in words.
+func dueText(days int) string {
+	switch days {
+	case 0:
+		return "heute"
+	case 1:
+		return "morgen"
+	}
+	return fmt.Sprintf("in %d Tagen", days)
 }
