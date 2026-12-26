@@ -353,16 +353,38 @@ func TestServe_serves_the_backup_from_the_data_directory(t *testing.T) {
 	}
 
 	// The temporary directory of the backup has to be gone again, only the
-	// database of the application may stay.
-	entries, err := readDirNames(data)
-	if err != nil {
-		t.Fatalf("cannot read the data directory: %v", err)
-	}
-	for _, name := range entries {
-		if strings.HasPrefix(name, backupDirPrefix) {
-			t.Errorf("the data directory holds the leftover %q of the backup", name)
+	// database of the application may stay. The answer carries its length, so
+	// the client is done before the handler has cleaned up: the test waits for
+	// the end of the cleanup instead of looking only once.
+	deadline := time.Now().Add(5 * time.Second)
+	for {
+		leftovers := backupLeftovers(t, data)
+		if len(leftovers) == 0 {
+			break
 		}
+		if time.Now().After(deadline) {
+			t.Errorf("the data directory still holds the leftovers %q of the backup", leftovers)
+			break
+		}
+		time.Sleep(10 * time.Millisecond)
 	}
 
 	stopServer(t, cmd, stdin, output)
+}
+
+// backupLeftovers returns the temporary directories of the backup in the data
+// directory.
+func backupLeftovers(t *testing.T, data string) []string {
+	t.Helper()
+	names, err := readDirNames(data)
+	if err != nil {
+		t.Fatalf("cannot read the data directory: %v", err)
+	}
+	var leftovers []string
+	for _, name := range names {
+		if strings.HasPrefix(name, backupDirPrefix) {
+			leftovers = append(leftovers, name)
+		}
+	}
+	return leftovers
 }
