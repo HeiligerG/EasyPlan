@@ -1,0 +1,57 @@
+{{define "content"}}
+<h2>Analyse</h2>
+<p class="hint">Stand {{date .Data.Today}} · Beträge in Franken, im Durchschnitt über das Jahr</p>
+
+{{if .Data.Groups}}
+<dl class="stats">
+<div class="stat stat--main"><dt>Pro Jahr</dt><dd>{{amount .Data.Total.Year}}</dd></div>
+<div class="stat"><dt>Pro Monat</dt><dd>{{amount .Data.Total.Month}}</dd></div>
+<div class="stat"><dt>Teuerster Monat</dt><dd>{{money .Data.Highest.Sum}}</dd><dd class="stat__note">{{.Data.Highest.Title}}</dd></div>
+<div class="stat"><dt>Günstigster Monat</dt><dd>{{money .Data.Lowest.Sum}}</dd><dd class="stat__note">{{.Data.Lowest.Title}}</dd></div>
+</dl>
+
+<section class="card">
+<h3 class="card__title">Kosten pro Monat nach Kategorie</h3>
+{{if not .Data.HasCategories}}<p class="hint">Noch hat kein Eintrag eine Kategorie. Öffne einen Eintrag und trage zum Beispiel „Abos“ ein.</p>{{end}}
+{{range .Data.Groups}}
+<details class="breakdown">
+<summary>
+<span class="category category--{{.Color}}">{{if .Name}}{{.Name}}{{else}}Ohne Kategorie{{end}}</span>
+<span class="breakdown__amount">{{amount .Month}}</span>
+{{if .Name}}<svg class="bar category--{{.Color}}" width="{{.Bar}}%" height="8" aria-hidden="true"></svg>{{end}}
+<span class="breakdown__meta">{{if .Share}}{{.Share}}{{else}}unter 1{{end}} % · {{amount .Year}} pro Jahr · {{len .Entries}} {{if eq (len .Entries) 1}}Eintrag{{else}}Einträge{{end}}</span>
+</summary>
+<ul class="list">
+{{range .Entries}}
+<li class="breakdown__entry">
+<a href="/entries/{{.ID}}">{{.Name}}</a>
+<span class="breakdown__amount">{{amount .Month}}</span>
+<span class="breakdown__meta">{{.Rhythm}} · {{amount .Year}} pro Jahr</span>
+</li>
+{{end}}
+</ul>
+</details>
+{{end}}
+<p class="field-hint">Einmalige Zahlungen haben keine Kosten pro Monat und fehlen hier.</p>
+</section>
+
+<section class="card">
+<h3 class="card__title">Zahlungen der nächsten zwölf Monate</h3>
+<p class="hint">Was in jedem Monat wirklich fällig wird, auch einmalige Zahlungen.</p>
+<ul class="list months">
+{{range .Data.Months}}
+<li class="month">
+<span class="month__title">{{.Title}}</span>
+<span class="month__plot"><svg class="bar" width="{{.Bar}}%" height="12" aria-hidden="true"></svg></span>
+<span class="breakdown__amount">{{money .Sum}}</span>
+</li>
+{{end}}
+</ul>
+</section>
+{{else}}
+<div class="message empty">
+<p>Es gibt noch keine wiederkehrenden Einträge.</p>
+<p><a class="button" href="/entries/new">Eintrag anlegen</a></p>
+</div>
+{{end}}
+{{end}}

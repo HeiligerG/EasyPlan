@@ -120,6 +120,8 @@ type entryRow struct {
 	Name string
 	// Amount is the amount of one occurrence in Rappen.
 	Amount int64
+	// Category is the category of the entry with its colour.
+	Category Category
 	// Rhythm describes the recurrence of the entry in German.
 	Rhythm string
 	// Start is the first day of the entry, as DD.MM.YYYY.
@@ -151,11 +153,14 @@ func entryGroups(accounts []store.Account, entries []store.Entry, today time.Tim
 		grouped[entry.AccountID] = append(grouped[entry.AccountID], entry)
 	}
 
+	categories := Categories(entries)
 	groups := make([]entryGroup, 0, len(accounts))
 	for _, account := range accounts {
 		group := entryGroup{Account: account}
 		for _, entry := range grouped[account.ID] {
-			group.Entries = append(group.Entries, newEntryRow(entry, today))
+			row := newEntryRow(entry, today)
+			row.Category = categoryOf(categories, entry)
+			group.Entries = append(group.Entries, row)
 		}
 		groups = append(groups, group)
 	}

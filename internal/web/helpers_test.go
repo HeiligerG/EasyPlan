@@ -340,7 +340,7 @@ func entrySections(body string) []string {
 
 // entryRowPattern matches one row of the list of the entries with the name
 // of the entry and the state in the last column.
-var entryRowPattern = regexp.MustCompile(`(?s)<tr>\s*<th scope="row"><a class="entry-link" href="[^"]*">(.*?)</a></th>.*?<td class="status">(.*?)</td>.*?</tr>`)
+var entryRowPattern = regexp.MustCompile(`(?s)<tr>\s*<th scope="row"><a class="entry-link" href="[^"]*">(.*?)</a>.*?</th>.*?<td class="status">(.*?)</td>.*?</tr>`)
 
 // entryRowData holds the name and the status of one row of the list of the
 // entries.

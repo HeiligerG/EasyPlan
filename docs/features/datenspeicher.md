@@ -47,7 +47,8 @@ INSERT INTO accounts (name, sort_order, is_active) VALUES
 Die Migrationsdateien liegen als SQL-Dateien im Verzeichnis `internal/store/migrations` und werden mit `embed` in das Binary gepackt. Beim Start prüft der Store die Version des Schemas und führt nur die neueren Migrationen aus.
 
 - Die Version steht im Kopf der Datenbankdatei (`PRAGMA user_version`). Eine zusätzliche Tabelle dafür gibt es nicht.
-- `0002_sessions.sql` legt die Tabelle der Sitzungen an ([Sicherheit](sicherheit.md)), `0003_reminders.sql` den Stand der [Erinnerungen](erinnerungen.md).
+- `0002_sessions.sql` legt die Tabelle der Sitzungen an ([Sicherheit](sicherheit.md)), `0003_reminders.sql` den Stand der [Erinnerungen](erinnerungen.md). `0004_category.sql` ergänzt die Kategorie eines Eintrags.
+- Vor der Umstellung einer bestehenden Datenbank legt der Store eine Kopie an, siehe [Backup](../backup.md).
 - Die Version einer Migration steht im Dateinamen: `0001_init.sql` ist die Version 1. Zwei Migrationen mit derselben Version werden abgelehnt, ihre Reihenfolge wäre nicht definiert: `duplicate migration version 1: 0001_init.sql and 0001_other.sql`.
 - Alle offenen Migrationen eines Starts laufen in **einer** Transaktion. Schemaänderung und neue Version gelten entweder beide oder gar nicht.
 - Die Version wird innerhalb dieser Transaktion gelesen. Die Transaktion nimmt das Schreibrecht sofort, ein zweiter Prozess wartet deshalb auf den ersten und sieht danach schon die neue Version. So kann dieselbe Migration nicht doppelt angewendet werden. Zwei gleichzeitige Starts auf einer bereits angelegten Datenbankdatei bestehen beide.

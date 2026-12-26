@@ -37,11 +37,20 @@ Ein Eintrag kann zwei Merkmale tragen:
 
 Ein einmaliger Eintrag in der Vergangenheit ist also erledigt, aber nicht beendet. Beendete Einträge zählen nicht im Dashboard, in der Reserve und in der Timeline, sie bleiben aber in dieser Liste sichtbar.
 
+## Die Kategorie
+
+Eine Kategorie fasst Einträge über die Konten hinweg zusammen, zum Beispiel alle Abos. Sie ist freiwillig, und jeder Eintrag hat höchstens eine: So zählt kein Betrag in der [Analyse](analyse.md) doppelt.
+
+- Sie wird im Formular eingetippt. Bestehende Kategorien schlägt der Browser vor.
+- Eine Liste zum Verwalten gibt es nicht. Eine Kategorie entsteht mit dem ersten Eintrag und verschwindet mit dem letzten.
+- Gross- und Kleinschreibung trennt nicht: Gibt es „Abos“ schon, wird aus „abos“ dieselbe Kategorie.
+- Die Farbe folgt der Reihenfolge, in der die Kategorien zuerst benutzt wurden (kleinste Kennung). Eine neue Kategorie ändert die Farben der anderen nicht. Es gibt acht Farben, weitere Kategorien sind grau. Der Name steht immer daneben.
+
 ## Der CSV-Export
 
 Der Link „Einträge als CSV herunterladen“ unter der Liste liefert alle Einträge, auch die der deaktivierten Konten (`/entries.csv`).
 
-- Spalten: Konto, Konto aktiv, Name, Betrag CHF, Rhythmus, Start, Ende, Notiz.
+- Spalten: Konto, Konto aktiv, Name, Kategorie, Betrag CHF, Rhythmus, Start, Ende, Notiz.
 - Das Trennzeichen ist der Strichpunkt, die Datei beginnt mit einer Byte Order Mark. Excel mit Schweizer Einstellungen öffnet sie damit per Doppelklick.
 - Die Beträge haben zwei Nachkommastellen (`2000.00`), die Daten das Format `JJJJ-MM-TT`.
 - Beginnt ein Text mit `=`, `+`, `-` oder `@`, steht ein Apostroph davor. Eine Tabellenkalkulation führt ihn sonst als Formel aus.
@@ -56,6 +65,7 @@ Das Formular liegt auf eigener Seite, `/entries/new` für einen neuen Eintrag un
 |---|---|---|
 | `account_id` | Das Konto des Eintrags | das erste aktive Konto |
 | `name` | Die Bezeichnung des Eintrags | leer |
+| `category` | Die Kategorie des Eintrags, höchstens 30 Zeichen | leer |
 | `amount` | Der Betrag einer Fälligkeit in Franken | leer |
 | `start_date` | Der erste Termin des Eintrags | der heutige Tag |
 | `unit` | Die Einheit des Rhythmus | `month` |

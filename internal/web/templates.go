@@ -24,6 +24,7 @@ var pages = []string{
 	"entryform",
 	"entrydelete",
 	"timeline",
+	"analysis",
 	"accounts",
 	"accountedit",
 	"login",

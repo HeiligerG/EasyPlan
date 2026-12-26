@@ -162,6 +162,7 @@ func (s *server) routes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /entries/{id}/delete", s.entryDeletePage)
 	mux.HandleFunc("POST /entries/{id}/delete", s.entryDelete)
 	mux.HandleFunc("GET /timeline", s.timelinePage)
+	mux.HandleFunc("GET /analysis", s.analysisPage)
 	mux.HandleFunc("GET /accounts", s.accountsPage)
 	mux.HandleFunc("POST /accounts", s.accountCreate)
 	mux.HandleFunc("GET /accounts/{id}", s.accountEditPage)

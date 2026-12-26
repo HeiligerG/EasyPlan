@@ -26,7 +26,7 @@ type Entry struct {
 
 // entryColumns are the columns of the entry queries, in the order in which
 // scanEntry expects them.
-const entryColumns = `e.id, e.account_id, e.name, e.amount_minor, e.start_date, e.unit, e.interval, e.ends_on, e.notes, a.name, a.is_active`
+const entryColumns = `e.id, e.account_id, e.name, e.amount_minor, e.start_date, e.unit, e.interval, e.ends_on, e.notes, e.category, a.name, a.is_active`
 
 // entryQuery reads the entries together with the data of their account.
 const entryQuery = `SELECT ` + entryColumns + ` FROM entries e JOIN accounts a ON a.id = e.account_id`
@@ -70,8 +70,8 @@ func (s *Store) CreateEntry(ctx context.Context, e plan.Entry) (int64, error) {
 	if err := e.Validate(); err != nil {
 		return 0, fmt.Errorf("invalid entry: %w", err)
 	}
-	const insert = `INSERT INTO entries (account_id, name, amount_minor, start_date, unit, interval, ends_on, notes)
-VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
+	const insert = `INSERT INTO entries (account_id, name, amount_minor, start_date, unit, interval, ends_on, notes, category)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
 	res, err := s.db.ExecContext(ctx, insert,
 		e.AccountID,
 		strings.TrimSpace(e.Name),
@@ -81,6 +81,7 @@ VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
 		e.Interval,
 		formatEndsOn(e.EndsOn),
 		e.Notes,
+		e.Category,
 	)
 	if err != nil {
 		return 0, entryWriteError(err, e.AccountID, "insert")
@@ -103,7 +104,7 @@ func (s *Store) UpdateEntry(ctx context.Context, e plan.Entry) error {
 		return fmt.Errorf("invalid entry: %w", err)
 	}
 	const update = `UPDATE entries
-SET account_id = ?, name = ?, amount_minor = ?, start_date = ?, unit = ?, interval = ?, ends_on = ?, notes = ?
+SET account_id = ?, name = ?, amount_minor = ?, start_date = ?, unit = ?, interval = ?, ends_on = ?, notes = ?, category = ?
 WHERE id = ?`
 	res, err := s.db.ExecContext(ctx, update,
 		e.AccountID,
@@ -114,6 +115,7 @@ WHERE id = ?`
 		e.Interval,
 		formatEndsOn(e.EndsOn),
 		e.Notes,
+		e.Category,
 		e.ID,
 	)
 	if err != nil {
@@ -193,6 +195,7 @@ func scanEntry(rows *sql.Rows) (Entry, error) {
 		&entry.Interval,
 		&endsOn,
 		&entry.Notes,
+		&entry.Category,
 		&entry.AccountName,
 		&active,
 	)

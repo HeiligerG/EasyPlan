@@ -172,7 +172,7 @@ func applyMigrationsToFile(path string, migrations []migration) error {
 }
 
 // checkDefaultAccounts checks that the database in the file path holds the
-// schema version 3 and the three default accounts of Konzept.md §3, each of
+// schema version 4 and the three default accounts of Konzept.md §3, each of
 // them exactly once.
 func checkDefaultAccounts(t *testing.T, path string) {
 	t.Helper()
@@ -183,8 +183,8 @@ func checkDefaultAccounts(t *testing.T, path string) {
 		}
 	}()
 
-	if got := pragmaInt(t, s, "user_version"); got != 3 {
-		t.Errorf("user_version = %d, want 3", got)
+	if got := pragmaInt(t, s, "user_version"); got != 4 {
+		t.Errorf("user_version = %d, want 4", got)
 	}
 	if got := countAccounts(t, s); got != 3 {
 		t.Errorf("the database holds %d accounts, want the 3 default accounts", got)

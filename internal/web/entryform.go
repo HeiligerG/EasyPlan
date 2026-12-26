@@ -21,6 +21,8 @@ const (
 	// maxNameLength is the number of characters the name of an entry may
 	// have.
 	maxNameLength = 100
+	// maxCategoryLength is the number of characters a category may have.
+	maxCategoryLength = 30
 	// maxNotesLength is the number of characters the note of an entry may
 	// have.
 	maxNotesLength = 1000
@@ -41,6 +43,7 @@ const (
 	fieldInterval = "interval"
 	fieldEndsOn   = "ends_on"
 	fieldNotes    = "notes"
+	fieldCategory = "category"
 )
 
 // EntryForm holds the values of the entry form.
@@ -64,6 +67,8 @@ type EntryForm struct {
 	EndsOn string
 	// Notes is the note of the entry.
 	Notes string
+	// Category is the category of the entry. It may be empty.
+	Category string
 }
 
 // EntryFormResult is the result of the validation of the entry form.
@@ -122,6 +127,8 @@ type entryFormData struct {
 	Accounts []accountOption
 	// Units are the units that can be chosen.
 	Units []unitOption
+	// Categories are the suggestions for the category.
+	Categories []Category
 }
 
 // title returns the title of the page of the form.
@@ -251,6 +258,12 @@ func ValidateEntryForm(values EntryForm, offered []store.Account, accounts []sto
 	}
 	entry.Notes = notes
 
+	// The category of the entry.
+	entry.Category = cleanCategory(values.Category)
+	if len([]rune(entry.Category)) > maxCategoryLength {
+		result.Errors[fieldCategory] = fmt.Sprintf("Die Kategorie darf höchstens %d Zeichen lang sein.", maxCategoryLength)
+	}
+
 	// The check of the plan package is the last instance.
 	if len(result.Errors) == 0 {
 		if err := entry.Validate(); err != nil {
@@ -277,6 +290,11 @@ func (s *server) entryNewPage(w http.ResponseWriter, r *http.Request) {
 		s.internalError(w, r, err)
 		return
 	}
+	entries, err := s.store.ListEntries(r.Context())
+	if err != nil {
+		s.internalError(w, r, err)
+		return
+	}
 
 	values := EntryForm{
 		Unit:      string(plan.Month),
@@ -289,11 +307,12 @@ func (s *server) entryNewPage(w http.ResponseWriter, r *http.Request) {
 	}
 
 	data := entryFormData{
-		IsNew:    true,
-		Action:   "/entries",
-		Values:   values,
-		Accounts: accountOptions(offered, values.AccountID),
-		Units:    unitOptions,
+		IsNew:      true,
+		Action:     "/entries",
+		Values:     values,
+		Accounts:   accountOptions(offered, values.AccountID),
+		Units:      unitOptions,
+		Categories: Categories(entries),
 	}
 	s.render(w, http.StatusOK, "entryform", PageData{
 		Title:  data.title(),
@@ -313,6 +332,11 @@ func (s *server) entryCreate(w http.ResponseWriter, r *http.Request) {
 		s.internalError(w, r, err)
 		return
 	}
+	entries, err := s.store.ListEntries(r.Context())
+	if err != nil {
+		s.internalError(w, r, err)
+		return
+	}
 
 	values, err := readEntryForm(w, r)
 	if err != nil {
@@ -323,17 +347,19 @@ func (s *server) entryCreate(w http.ResponseWriter, r *http.Request) {
 	offered := offeredAccounts(accounts, nil)
 	result := ValidateEntryForm(values, offered, accounts)
 	data := entryFormData{
-		IsNew:    true,
-		Action:   "/entries",
-		Values:   values,
-		Accounts: accountOptions(offered, values.AccountID),
-		Units:    unitOptions,
+		IsNew:      true,
+		Action:     "/entries",
+		Values:     values,
+		Accounts:   accountOptions(offered, values.AccountID),
+		Units:      unitOptions,
+		Categories: Categories(entries),
 	}
 	if len(result.Errors) > 0 || result.Error != "" {
 		s.renderEntryForm(w, http.StatusUnprocessableEntity, data, result)
 		return
 	}
 
+	result.Entry.Category = matchCategory(result.Entry.Category, entries, 0)
 	if _, err := s.store.CreateEntry(r.Context(), result.Entry); err != nil {
 		if errors.Is(err, store.ErrUnknownAccount) {
 			result.Errors = map[string]string{fieldAccount: "Dieses Konto gibt es nicht."}
@@ -373,15 +399,21 @@ func (s *server) entryEditPage(w http.ResponseWriter, r *http.Request) {
 		s.internalError(w, r, err)
 		return
 	}
+	entries, err := s.store.ListEntries(r.Context())
+	if err != nil {
+		s.internalError(w, r, err)
+		return
+	}
 
 	current := store.Account{ID: entry.AccountID, Name: entry.AccountName, IsActive: entry.AccountActive}
 	values := entryFormValues(entry)
 	data := entryFormData{
-		EntryID:  entry.ID,
-		Action:   entryPath(entry.ID),
-		Values:   values,
-		Accounts: accountOptions(offeredAccounts(accounts, &current), values.AccountID),
-		Units:    unitOptions,
+		EntryID:    entry.ID,
+		Action:     entryPath(entry.ID),
+		Values:     values,
+		Accounts:   accountOptions(offeredAccounts(accounts, &current), values.AccountID),
+		Units:      unitOptions,
+		Categories: Categories(entries),
 	}
 	s.render(w, http.StatusOK, "entryform", PageData{
 		Title:  data.title(),
@@ -416,6 +448,11 @@ func (s *server) entryUpdate(w http.ResponseWriter, r *http.Request) {
 		s.internalError(w, r, err)
 		return
 	}
+	entries, err := s.store.ListEntries(r.Context())
+	if err != nil {
+		s.internalError(w, r, err)
+		return
+	}
 
 	current := store.Account{ID: entry.AccountID, Name: entry.AccountName, IsActive: entry.AccountActive}
 	offered := offeredAccounts(accounts, &current)
@@ -428,11 +465,12 @@ func (s *server) entryUpdate(w http.ResponseWriter, r *http.Request) {
 
 	result := ValidateEntryForm(values, offered, accounts)
 	data := entryFormData{
-		EntryID:  id,
-		Action:   entryPath(id),
-		Values:   values,
-		Accounts: accountOptions(offered, values.AccountID),
-		Units:    unitOptions,
+		EntryID:    id,
+		Action:     entryPath(id),
+		Values:     values,
+		Accounts:   accountOptions(offered, values.AccountID),
+		Units:      unitOptions,
+		Categories: Categories(entries),
 	}
 	if len(result.Errors) > 0 || result.Error != "" {
 		s.renderEntryForm(w, http.StatusUnprocessableEntity, data, result)
@@ -440,6 +478,7 @@ func (s *server) entryUpdate(w http.ResponseWriter, r *http.Request) {
 	}
 
 	result.Entry.ID = id
+	result.Entry.Category = matchCategory(result.Entry.Category, entries, id)
 	if err := s.store.UpdateEntry(r.Context(), result.Entry); err != nil {
 		switch {
 		case errors.Is(err, store.ErrUnknownAccount):
@@ -510,6 +549,7 @@ func readEntryForm(w http.ResponseWriter, r *http.Request) (EntryForm, error) {
 		Interval:  r.PostFormValue(fieldInterval),
 		EndsOn:    r.PostFormValue(fieldEndsOn),
 		Notes:     r.PostFormValue(fieldNotes),
+		Category:  r.PostFormValue(fieldCategory),
 	}, nil
 }
 
@@ -526,6 +566,7 @@ func entryFormValues(entry store.Entry) EntryForm {
 		Unit:      string(entry.Unit),
 		Interval:  strconv.Itoa(entry.Interval),
 		Notes:     entry.Notes,
+		Category:  entry.Category,
 	}
 	if entry.EndsOn != nil {
 		values.EndsOn = plan.FormatDate(*entry.EndsOn)

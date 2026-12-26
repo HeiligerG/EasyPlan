@@ -6,6 +6,18 @@ Diese Datei ist die einzige Quelle für den Changelog. Eine zweite Kopie im Repo
 
 ## [Unreleased]
 
+## [2.1.0] – 2026-12-26
+
+### Added
+
+- Kategorien: Ein Eintrag kann eine frei wählbare Kategorie haben, zum Beispiel „Abos“, unabhängig vom Konto. Die Farbe kommt von selbst.
+- Seite „Analyse“: Kosten pro Monat und Jahr nach Kategorie und die Summe jedes der nächsten zwölf Monate, siehe [Analyse](features/analyse.md).
+- Automatische Backups im Datenordner: eines pro Tag für die letzten sieben Tage und eines vor jeder Umstellung der Datenbank durch ein Update, siehe [Backup](backup.md).
+
+### Changed
+
+- Der CSV-Export hat nach dem Namen die neue Spalte „Kategorie“.
+
 ## [2.0.0] – 2026-12-26
 
 **Beim Update von Version 1 nötig:** `EASYPLAN_PASSWORD` setzen, die neue `compose.yaml` holen und das Image auf den Tag `2` stellen. Ohne Passwort startet die App nicht.

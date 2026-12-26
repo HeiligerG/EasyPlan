@@ -43,6 +43,7 @@ nav:
     - Timeline: features/timeline.md
     - Konten: features/konten.md
     - Formate: features/formate.md
+    - Analyse: features/analyse.md
     - Erinnerungen: features/erinnerungen.md
     - Server und Betrieb: features/server.md
     - Sicherheit: features/sicherheit.md

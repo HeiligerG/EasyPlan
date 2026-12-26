@@ -1,6 +1,6 @@
 # Oberfläche
 
-Die Oberfläche besteht aus vier Seiten, die über die Navigation verbunden sind. Alle Seiten sind Server-Seiten: Der Browser bekommt HTML, das der Server gerendert hat.
+Die Oberfläche besteht aus fünf Seiten, die über die Navigation verbunden sind. Alle Seiten sind Server-Seiten: Der Browser bekommt HTML, das der Server gerendert hat.
 
 ## Die Seiten
 
@@ -9,9 +9,10 @@ Die Oberfläche besteht aus vier Seiten, die über die Navigation verbunden sind
 | Dashboard | `/` | Bedarf, Reserve und die nächsten Zahlungen |
 | Einträge | `/entries` | Liste der Einträge, Anlegen, Bearbeiten, Löschen |
 | Timeline | `/timeline` | Die Zahlungen der nächsten zwölf Monate |
+| Analyse | `/analysis` | Kosten nach Kategorie und nach Monat |
 | Konten | `/accounts` | Anlegen, Umbenennen, Sortieren, Deaktivieren |
 
-Die Seiten im Detail stehen unter [Dashboard](dashboard.md), [Einträge](eintraege.md), [Timeline](timeline.md) und [Konten](konten.md).
+Die Seiten im Detail stehen unter [Dashboard](dashboard.md), [Einträge](eintraege.md), [Timeline](timeline.md), [Analyse](analyse.md) und [Konten](konten.md).
 
 Jede Seite hat denselben Aufbau: ein Kopf mit der Marke, die Navigation, der Hauptbereich mit der Seite und ein Fuss. Der Eintrag der aktuellen Seite in der Navigation ist markiert.
 
