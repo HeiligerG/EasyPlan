@@ -27,6 +27,9 @@ services:
       # password unless EASYPLAN_AUTH is off.
       EASYPLAN_PASSWORD: ${EASYPLAN_PASSWORD:-}
       EASYPLAN_AUTH: ${EASYPLAN_AUTH:-on}
+      # The reminders on the phone, optional.
+      EASYPLAN_PUSHOVER_TOKEN: ${EASYPLAN_PUSHOVER_TOKEN:-}
+      EASYPLAN_PUSHOVER_USER: ${EASYPLAN_PUSHOVER_USER:-}
       # EASYPLAN_ADDR and EASYPLAN_DATA are set by the image (see Dockerfile).
     security_opt:
       - no-new-privileges:true

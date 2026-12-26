@@ -1,6 +1,6 @@
 # Architektur
 
-EasyPlan besteht aus vier Bausteinen. Jeder Baustein hat eine klare Aufgabe, und die Abhängigkeiten laufen in eine Richtung: `internal/web` nutzt `internal/store` und `internal/plan`, `internal/store` nutzt `internal/plan`, `internal/plan` kennt kein anderes Paket.
+EasyPlan besteht aus fünf Bausteinen. Jeder Baustein hat eine klare Aufgabe, und die Abhängigkeiten laufen in eine Richtung: `internal/web` nutzt `internal/store` und `internal/plan`, `internal/store` nutzt `internal/plan`, `internal/plan` kennt kein anderes Paket. `internal/notify` nutzt alle drei, damit die [Erinnerungen](features/erinnerungen.md) dieselben Zahlungen kennen wie die Timeline.
 
 | Baustein | Aufgabe | Stand in Phase 3 |
 |---|---|---|
@@ -8,6 +8,7 @@ EasyPlan besteht aus vier Bausteinen. Jeder Baustein hat eine klare Aufgabe, und
 | `internal/store` | SQLite, Migrationen, Abfragen, Kopie der Datenbank | fertig |
 | `internal/plan` | reine Berechnung, ohne I/O | fertig |
 | `internal/web` | HTTP-Handler, Templates, statische Dateien | fertig |
+| `internal/notify` | Erinnerungen über Pushover | fertig |
 
 ## Datenfluss
 

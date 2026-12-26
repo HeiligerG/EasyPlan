@@ -6,6 +6,8 @@ Diese Datei ist die einzige Quelle für den Changelog. Eine zweite Kopie im Repo
 
 ## [Unreleased]
 
+## [2.0.0] – 2026-12-26
+
 **Beim Update von Version 1 nötig:** `EASYPLAN_PASSWORD` setzen, die neue `compose.yaml` holen und das Image auf den Tag `2` stellen. Ohne Passwort startet die App nicht.
 
 ### Added
@@ -15,6 +17,8 @@ Diese Datei ist die einzige Quelle für den Changelog. Eine zweite Kopie im Repo
 - Das Backup lässt sich mit HTTP Basic aus einem Skript holen.
 - EasyPlan lässt sich auf dem Handy als App installieren (Android über HTTPS), siehe [Oberfläche](features/oberflaeche.md).
 - „Als Nächstes fällig“ auf dem Dashboard: die nächsten fünf Zahlungen aller Konten.
+- Erinnerungen auf dem Handy mit Pushover: seltene Zahlungen eine Woche vorher, dazu sonntags eine lautlose Übersicht, siehe [Erinnerungen](features/erinnerungen.md).
+- CSV-Export der Einträge auf der Seite „Einträge“.
 - Updates der Abhängigkeiten lösen nach dem Merge automatisch eine Patch-Version aus, siehe [CI und Dependabot](ci.md). Diese Versionen stehen auf der Release-Seite von GitHub und nicht in diesem Dokument.
 
 ### Changed

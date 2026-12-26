@@ -80,6 +80,8 @@ Ausserhalb von Docker hört der Server auf dem Loopback, damit nichts ungewollt 
 | `EASYPLAN_PASSWORD` | – | – | Das Passwort des Logins, mindestens 12 Zeichen |
 | `EASYPLAN_PASSWORD_FILE` | – | – | Eine Datei mit dem Passwort, statt der Variable |
 | `EASYPLAN_AUTH` | `on` | `on` | `off` schaltet den Login ab |
+| `EASYPLAN_PUSHOVER_TOKEN` | – | – | Der Schlüssel der Anwendung bei Pushover, für die Erinnerungen |
+| `EASYPLAN_PUSHOVER_USER` | – | – | Der Schlüssel des Nutzers bei Pushover |
 
 ## Weiterführend
 

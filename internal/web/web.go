@@ -154,6 +154,7 @@ func (s *server) routes(mux *http.ServeMux) {
 	mux.HandleFunc("POST /logout", s.logout)
 	mux.HandleFunc("GET /{$}", s.dashboardPage)
 	mux.HandleFunc("GET /entries", s.entriesPage)
+	mux.HandleFunc("GET /entries.csv", s.entriesExport)
 	mux.HandleFunc("GET /entries/new", s.entryNewPage)
 	mux.HandleFunc("POST /entries", s.entryCreate)
 	mux.HandleFunc("GET /entries/{id}", s.entryEditPage)

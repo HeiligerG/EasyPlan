@@ -91,6 +91,8 @@ services:
       TZ: Europe/Zurich
       EASYPLAN_PASSWORD: ${EASYPLAN_PASSWORD:-}
       EASYPLAN_AUTH: ${EASYPLAN_AUTH:-on}
+      EASYPLAN_PUSHOVER_TOKEN: ${EASYPLAN_PUSHOVER_TOKEN:-}
+      EASYPLAN_PUSHOVER_USER: ${EASYPLAN_PUSHOVER_USER:-}
     security_opt:
       - no-new-privileges:true
     cap_drop:
