@@ -86,7 +86,7 @@ Ausserhalb von Docker hört der Server auf dem Loopback, damit nichts ungewollt 
 ## Weiterführend
 
 - [Architektur](architecture.md): Bausteine, Datenfluss und Datumskonvention
-- [Oberfläche](features/oberflaeche.md): die vier Seiten und das Frontend
+- [Oberfläche](features/oberflaeche.md): die fünf Seiten und das Frontend
 - [Dashboard](features/dashboard.md): Bedarf, Reserve und nächste Zahlung
 - [Einträge](features/eintraege.md): Liste, Formular und Löschbestätigung
 - [Konten](features/konten.md): anlegen, umbenennen, sortieren, deaktivieren

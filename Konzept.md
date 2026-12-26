@@ -120,8 +120,9 @@ Mobile-first, ein CSS-File, HTMX für Formulare und Teil-Updates. Jede Seite fun
 1. **Dashboard:** pro Konto und gesamt Monat/Woche/Tag, Reserve für N Tage, nächste Zahlung. Auswahl für N.
 2. **Einträge:** Liste (gruppiert nach Konto) mit Anlegen, Bearbeiten, Löschen. Bearbeiten ist ein Klick auf die Zeile.
 3. **Timeline:** die nächsten 12 Monate, nach Monat gruppiert, optional nach Konto filterbar.
-4. **Konten:** anlegen, umbenennen, sortieren, deaktivieren.
-5. **Backup:** kein eigener Seitenpunkt. Im Seitenfuss jeder Seite steht der Knopf „Backup herunterladen“. Er sendet `POST /backup` und liefert die Kopie der Datenbank als Download (siehe §8). Weitere Einstellungen gibt es nicht.
+4. **Analyse:** Kosten pro Monat und Jahr nach Kategorie, Summe der nächsten zwölf Monate. Eine Kategorie ist ein freiwilliger Text am Eintrag, höchstens eine pro Eintrag.
+5. **Konten:** anlegen, umbenennen, sortieren, deaktivieren.
+6. **Backup:** kein eigener Seitenpunkt. Im Seitenfuss jeder Seite steht der Knopf „Backup herunterladen“. Er sendet `POST /backup` und liefert die Kopie der Datenbank als Download (siehe §8). Weitere Einstellungen gibt es nicht.
 
 ## 7. Code-Struktur
 

@@ -83,6 +83,9 @@ Das Paket `internal/web` erzeugt den Handler der Anwendung. Seine Dateien:
 | `entryform.go` | das Formular eines Eintrags und seine Prüfung |
 | `accounts.go` | die Seite der Konten und ihre Aktionen |
 | `timeline.go` | die Seite der Timeline und ihre Monatsgruppen |
+| `category.go` | die Kategorien und ihre Farben |
+| `analysis.go` | die Seite der Analyse |
+| `export.go` | der CSV-Export der Einträge |
 | `health.go` | die Prüfung der Gesundheit unter `/health` |
 | `backup.go` | der Download der Kopie der Datenbank |
 
