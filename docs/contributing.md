@@ -54,7 +54,7 @@ go install golang.org/x/vuln/cmd/govulncheck@v1.9.0
 "$(go env GOPATH)/bin/govulncheck" ./...
 ```
 
-Der Job `docker` des Workflows lässt sich ebenso lokal nachstellen:
+Der Build des Jobs `image` lässt sich ebenso lokal nachstellen:
 
 ```bash
 docker build .

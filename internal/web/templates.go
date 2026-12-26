@@ -52,6 +52,8 @@ var templateFuncs = template.FuncMap{
 	"date": FormatDate,
 	// isodate formats a calendar day for a form field.
 	"isodate": FormatISODate,
+	// asset returns the address of a static file with a mark of its content.
+	"asset": assetURL,
 }
 
 // loadTemplates parses the templates of all pages.

@@ -6,19 +6,19 @@ Diese Seite beschreibt den Betrieb mit Docker. Die Datensicherung hat ihre eigen
 
 ## Das Container-Image
 
-Das Image wird aus dem `Dockerfile` im Repository gebaut. Es besteht aus zwei Stufen:
+Das Image wird aus dem `Dockerfile` im Repository gebaut und mit jeder Version öffentlich unter `ghcr.io/heiligerg/easyplan` abgelegt, für amd64 und arm64. Es besteht aus zwei Stufen:
 
 | Stufe | Image | Aufgabe |
 |---|---|---|
-| Bau | `golang:1.27.3-bookworm` | Kompiliert das Binary ohne CGO |
-| Laufzeit | `gcr.io/distroless/static-debian12:nonroot` | Führt das Binary aus, ohne Shell und ohne Root |
+| Bau | `golang:1.27.5-bookworm` | Kompiliert das Binary ohne CGO |
+| Laufzeit | `cgr.dev/chainguard/static` (Wolfi) | Führt das Binary aus, ohne Shell und ohne Root |
 
 Beide Basis-Images sind an einen Digest gepinnt: Die `FROM`-Zeile nennt Tag und Digest, das Image bleibt also auch dann dasselbe, wenn jemand das Tag verschiebt. Die Pin pflegt Dependabot im Ökosystem `docker`: Ein Update bringt Tag und Digest gemeinsam in den Pull Request. Die Regel für die Go-Version steht unter [CI und Dependabot](ci.md).
 
 Das Binary wird statisch und ohne Debug-Symbole gebaut:
 
 ```dockerfile
-RUN CGO_ENABLED=0 GOOS=linux go build -trimpath -ldflags "-s -w" -o /out/easyplan ./cmd/easyplan
+RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -trimpath -ldflags "-s -w" -o /out/easyplan ./cmd/easyplan
 ```
 
 Die Laufzeit-Stufe hat keine Shell, kein Paketverwaltung und kein `curl`. Der Healthcheck ruft deshalb das eigene Unterkommando des Binaries auf, statt ein Werkzeug im Image zu brauchen.
@@ -27,7 +27,7 @@ Die Laufzeit-Stufe hat keine Shell, kein Paketverwaltung und kein `curl`. Der He
 
 | Angabe | Wert | Bedeutung |
 |---|---|---|
-| `USER` | `65532:65532` | Der Nutzer `nonroot` des distroless-Images |
+| `USER` | `65532:65532` | Der Nutzer `nonroot` des Basis-Images |
 | `ENV EASYPLAN_ADDR` | `:8080` | Der Server hört im Container auf allen Schnittstellen |
 | `ENV EASYPLAN_DATA` | `/data` | Der Ordner der SQLite-Datei |
 | `ENV TZ` | `Europe/Zurich` | Die Zeitzone der Anwendung |
@@ -38,7 +38,7 @@ Die Laufzeit-Stufe hat keine Shell, kein Paketverwaltung und kein `curl`. Der He
 Der Container läuft als `nonroot` und nicht als `root`. Es gibt keine Dateien neben dem Programm: Das Stylesheet, das Script von HTMX und die Templates liegen eingebettet im Binary.
 
 !!! info "Warum die Zeitzone im Container funktioniert"
-    Das distroless-Image bringt keine Dateien für Zeitzonen mit. Das Binary bindet die Zeitzonendatenbank selbst ein (`time/tzdata`), darum wirkt `TZ=Europe/Zurich` auch ohne `/usr/share/zoneinfo`. Eine unbekannte Zone bricht den Start ab, mit derselben Meldung wie ausserhalb des Containers.
+    Das Binary bindet die Zeitzonendatenbank selbst ein (`time/tzdata`), darum wirkt `TZ=Europe/Zurich` auch ohne `/usr/share/zoneinfo`. Eine unbekannte Zone bricht den Start ab, mit derselben Meldung wie ausserhalb des Containers.
 
 ## Der Datenordner
 
@@ -79,8 +79,7 @@ Die Rechte des Ordners selbst bleiben, der Inhalt gehört dem Container. Weitere
 ```yaml
 services:
   easyplan:
-    image: easyplan:local
-    build: .
+    image: ${EASYPLAN_IMAGE:-ghcr.io/heiligerg/easyplan:1}
     restart: unless-stopped
     read_only: true
     stop_grace_period: 15s
@@ -107,17 +106,22 @@ Die Zeilen, die den Betrieb tragen:
 |---|---|
 | `read_only: true` | Das Root-Dateisystem des Containers ist unbeschreibbar. Geschrieben wird nur `/data`. |
 | `127.0.0.1:8080:8080` | Der Port ist nur auf dem Loopback des Hosts erreichbar, nicht im Netz. |
-| `./data:/data` | Die Daten liegen im Repository-Ordner und überstehen ein Neu bauen des Containers. |
+| `./data:/data` | Die Daten liegen neben der Compose-Datei und überstehen ein Ersetzen des Containers. |
 | `restart: unless-stopped` | Der Container startet nach einem Neustart des Hosts wieder. |
 | `security_opt` / `cap_drop` | `no-new-privileges:true` und `cap_drop: [ALL]` nehmen dem Container alle Rechte, die er nicht braucht. |
-| `image: easyplan:local` | Der Name des lokal gebauten Images. Compose baut es aus dem `Dockerfile` und versieht es mit diesem Namen. |
+| `image` | Das öffentliche Image. Der Tag `1` folgt allen Versionen 1.x, `EASYPLAN_IMAGE` ersetzt es durch ein anderes. |
 | `stop_grace_period: 15s` | Die Zeit, die der Container beim Stoppen bekommt. Sie ist länger als die zehn Sekunden, die das Binary für das Beenden braucht, damit der Server seine Anfragen noch beenden kann. |
 | `logging` | Die Rotation des Container-Logs: `json-file` mit `max-size: 10m` und `max-file: 3`. Das Log bleibt damit auf etwa 30 MB begrenzt. |
 
 `EASYPLAN_ADDR` und `EASYPLAN_DATA` setzt das Image selbst, die Compose-Datei wiederholt sie nicht.
 
-!!! warning "`docker compose pull` funktioniert hier nicht"
-    Das Image `easyplan:local` wird lokal gebaut, es gibt es in keiner Registry. `docker compose pull` sucht es dort und findet nichts. Gebaut wird mit `docker compose build` oder mit `docker compose up -d --build`.
+!!! tip "Ein eigenes Image"
+    Wer das Image selbst baut, übergibt den Namen beim Start:
+
+    ```bash
+    docker build -t easyplan:local .
+    EASYPLAN_IMAGE=easyplan:local docker compose up -d
+    ```
 
 ### Die Portbindung im LAN
 
@@ -130,17 +134,16 @@ Die Form `127.0.0.1:8080:8080` ist darum Pflicht. Sie bindet den Port nur auf de
 ### Die Schritte
 
 ```bash
-git clone https://github.com/HeiligerG/EasyPlan.git
-cd EasyPlan
+mkdir -p easyplan/data && cd easyplan
+curl -fsSLO https://raw.githubusercontent.com/HeiligerG/EasyPlan/master/compose.yaml
 
 # Der Datenordner gehört dem Nutzer 65532 (nonroot) des Containers.
-mkdir -p ./data
 sudo chown 65532:65532 ./data
 
 docker compose up -d
 ```
 
-`docker compose up -d` baut das Image, falls es noch nicht existiert, startet den Dienst im Hintergrund und kehrt sofort zurück.
+`docker compose up -d` lädt das Image, falls es noch nicht vorhanden ist, startet den Dienst im Hintergrund und kehrt sofort zurück.
 
 ### Die Prüfung
 
@@ -163,8 +166,8 @@ docker compose ps
 ```
 
 ```text
-NAME       IMAGE            STATUS                PORTS
-easyplan-1 easyplan:local   Up 2 minutes (healthy) 127.0.0.1:8080->8080/tcp
+NAME                  IMAGE                          STATUS                   PORTS
+easyplan-easyplan-1   ghcr.io/heiligerg/easyplan:1   Up 2 minutes (healthy)   127.0.0.1:8080->8080/tcp
 ```
 
 In der Spalte `STATUS` steht `healthy`, sobald der Healthcheck des Containers erfolgreich war. Nach einem Neustart des Containers kann es bis zu zehn Sekunden dauern, bis der erste Check läuft.
@@ -194,7 +197,7 @@ Der Aufruf fragt die laufende Anwendung, ob sie gesund ist, und beendet sich dan
 | `0` | Die Anwendung antwortet mit dem Status 200. |
 | `1` | Die Adresse ist ungültig, die Antwort kam nicht, war unvollständig oder trug einen anderen Status. |
 
-Das Docker-Image benutzt genau diesen Aufruf, in der Exec-Form, weil das distroless-Image keine Shell hat:
+Das Docker-Image benutzt genau diesen Aufruf, in der Exec-Form, weil das Image keine Shell hat:
 
 ```dockerfile
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
@@ -255,18 +258,11 @@ Bei einer dauerhaft kaputten Datenbank entsteht damit alle dreissig Sekunden ein
 ## Das Update
 
 ```bash
-git pull
-docker compose build
+docker compose pull
 docker compose up -d
 ```
 
-Die drei Schritte bedeuten:
-
-1. `git pull` holt den neuen Stand des Codes.
-2. `docker compose build` baut das Image neu. Die Abhängigkeiten werden nur neu geladen, wenn sich `go.mod` oder `go.sum` geändert haben.
-3. `docker compose up -d` ersetzt den Container durch einen mit dem neuen Image.
-
-Ein `docker compose pull` ist hier nicht sinnvoll: Das Image wird lokal gebaut und gibt es in keiner Registry. Wer beide Schritte in einem will, nimmt `docker compose up -d --build`.
+`docker compose pull` holt das neueste Image des Tags `1`, `docker compose up -d` ersetzt den Container durch einen mit dem neuen Image.
 
 Die Basis-Images werden nicht von Hand aktualisiert. Dependabot bringt neue Digests in einem Pull Request, der mit dem `Dockerfile` kommt, siehe [CI und Dependabot](ci.md).
 

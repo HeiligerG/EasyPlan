@@ -6,6 +6,30 @@ Diese Datei ist die einzige Quelle für den Changelog. Eine zweite Kopie im Repo
 
 ## [Unreleased]
 
+## [1.1.0] – 2026-12-26
+
+### Added
+
+- Öffentliches Container-Image unter `ghcr.io/heiligerg/easyplan` für amd64 und arm64. Installation und Update brauchen keinen Build mehr.
+- Dark Mode: Die Oberfläche folgt dem Farbschema des Systems.
+- Kennzahlen auf dem Dashboard: Bedarf pro Monat, Woche und Tag und die Reserve auf einen Blick.
+- Suche nach Schwachstellen, Konfigurationsfehlern und Geheimnissen mit Trivy. Die Ergebnisse stehen auf GitHub unter Security → Code scanning. Die Prüfungen laufen zusätzlich jede Woche.
+- Symbol der Seite (Favicon) und ein Sprunglink zum Inhalt für die Tastatur.
+
+### Changed
+
+- Überarbeitete Oberfläche: Auf dem Handy werden die Tabellen zu Blöcken, statt abgeschnitten zu sein. Die Timeline ist kompakter, das Formular eines Eintrags zweispaltig auf breiten Schirmen.
+- Das Image basiert auf Wolfi (`cgr.dev/chainguard/static`) statt auf distroless mit Debian 12. Trivy findet darin keine bekannten Schwachstellen.
+- `compose.yaml` benutzt das öffentliche Image. Ein eigenes Image lässt sich mit `EASYPLAN_IMAGE` angeben.
+
+### Fixed
+
+- Nach einem Update konnte der Browser bis zu einer Stunde das alte Stylesheet zeigen. Die Adressen der statischen Dateien tragen jetzt einen Hash ihres Inhalts.
+
+### Security
+
+- Go 1.27.5 statt 1.27.3: behebt sieben bekannte Schwachstellen der Standardbibliothek, die der Code erreichen konnte.
+
 ## [1.0.0] – 2026-11-01
 
 ### Added

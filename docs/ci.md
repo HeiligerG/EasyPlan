@@ -1,17 +1,19 @@
 # CI und Dependabot
 
-Zwei Dateien im Repository kümmern sich um den automatischen Betrieb: der Workflow `.github/workflows/ci.yml` prüft jeden Stand, und `.github/dependabot.yml` meldet neue Versionen von Abhängigkeiten.
+Drei Dateien im Repository kümmern sich um den automatischen Betrieb: der Workflow `.github/workflows/ci.yml` prüft jeden Stand, `.github/workflows/release.yml` veröffentlicht das Image, `.github/dependabot.yml` meldet neue Versionen von Abhängigkeiten.
 
 ## Der Workflow
 
-Die Datei `.github/workflows/ci.yml` heisst `CI` und läuft bei zwei Ereignissen:
+Die Datei `.github/workflows/ci.yml` heisst `CI` und läuft bei vier Ereignissen:
 
 | Ereignis | Wann |
 |---|---|
 | `push` auf `master` | Nach jedem Push auf den Hauptbranch |
 | `pull_request` | Für jeden Pull Request, unabhängig vom Zielbranch |
+| `schedule` | Jeden Montag. Neue Schwachstellen werden auch bekannt, wenn sich der Code nicht ändert. |
+| `workflow_call` | Vor jeder Veröffentlichung, aufgerufen von `release.yml` |
 
-Die Berechtigungen sind auf `contents: read` beschränkt: Der Workflow liest das Repository, er schreibt nichts und braucht kein Geheimnis.
+Die Berechtigungen sind auf `contents: read` beschränkt. Nur die beiden Jobs mit Trivy haben zusätzlich `security-events: write`, damit sie ihre Ergebnisse bei GitHub ablegen können. Ein Geheimnis braucht der Workflow nicht.
 
 Läuft eine Prüfung zweimal für denselben Branch, bricht die ältere der beiden ab (`cancel-in-progress`). Das gilt nur für Pull Requests: Ein Lauf auf `master` läuft immer zu Ende und hinterlässt ein vollständiges Ergebnis.
 
@@ -67,19 +69,30 @@ Der erste Schritt heisst `Check documentation requirements` und installiert nich
 
 `--strict` macht aus jeder Warnung einen Fehler. Ein Link auf eine nicht vorhandene Seite, eine Datei ohne Eintrag in der Navigation oder ein unvollständiger Verweis bricht den Job ab.
 
-### Der Job `docker`
+### Die Jobs `image` und `repository`
 
-Der Job baut das Image:
+Beide Jobs suchen mit [Trivy](https://trivy.dev/) nach Problemen:
 
-```bash
-docker build .
-```
+| Job | Was Trivy prüft |
+|---|---|
+| `image` | Das frisch gebaute Image: die Pakete des Basis-Images und die Module im Binary |
+| `repository` | Den Quellstand: `go.mod`, Fehler in der Konfiguration (`Dockerfile`) und versehentlich abgelegte Geheimnisse |
 
-Er baut nur. Er schiebt nichts in eine Registry und braucht dafür auch keine Zugangsdaten. Das fertige Image entsteht auf dem Runner und ist danach wieder weg.
+Die Ergebnisse stehen an drei Orten:
+
+- im Repository unter **Security → Code scanning**, je Fund mit Beschreibung und Verlauf,
+- auf der Seite des Laufs als Tabelle in der Zusammenfassung,
+- als Artefakt `trivy-image` und `trivy-repository` am Lauf, in den Formaten JSON, SARIF und Text.
+
+Der Job schlägt fehl, wenn ein Fund mit dem Schweregrad `HIGH` oder `CRITICAL` eine Korrektur hat. Funde ohne Korrektur werden gemeldet, sie blockieren aber nicht.
+
+Trivy selbst kommt über eine Aktion, die an einen Commit gepinnt ist. Das ist hier besonders wichtig: Im März 2026 wurden die Tags der Aktionen von Trivy auf schädlichen Code verschoben (GHSA-69fq-xp46-6x23).
+
+Keiner der Jobs schiebt etwas in eine Registry, das macht erst der Release-Workflow.
 
 ### Wie die Prüfungen lokal laufen
 
-Alle vier Jobs lassen sich auf dem Rechner nachstellen:
+Alle Jobs lassen sich auf dem Rechner nachstellen:
 
 ```bash
 # Job go
@@ -104,11 +117,24 @@ pip install --dry-run -r requirements-docs.txt
 pip install -r requirements-docs.txt
 mkdocs build --strict
 
-# Job docker
-docker build .
+# Jobs image und repository
+docker build -t easyplan:ci .
+trivy image --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 easyplan:ci
+trivy fs --scanners vuln,misconfig,secret --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 .
 ```
 
 Der Doku-Build landet im Ordner `site/`, der nicht im Repository liegt.
+
+## Das Release
+
+Der Workflow `.github/workflows/release.yml` läuft, wenn ein Tag der Form `v1.2.3` gepusht wird. Er führt zuerst alle Prüfungen der CI aus. Nur wenn sie grün sind, baut er das Image für amd64 und arm64 und legt es unter `ghcr.io/heiligerg/easyplan` ab.
+
+```bash
+git tag -a v1.1.0 -m "EasyPlan 1.1.0"
+git push origin v1.1.0
+```
+
+Aus `v1.1.0` entstehen die Tags `1.1.0`, `1.1`, `1` und `latest`. Das Image trägt eine Stückliste (SBOM) und einen Herkunftsnachweis. Zugangsdaten braucht es nicht, der Workflow benutzt den Token des Laufs mit `packages: write`.
 
 ## Dependabot
 
@@ -150,7 +176,7 @@ Die Go-Version wird von Dependabot nur eingeschränkt aktualisiert:
 
 | Änderung | Wie sie erfolgt |
 |---|---|
-| Patch des Builder-Images (1.27.3 zu 1.27.4) | Automatisch, als eigener Pull Request |
+| Patch des Builder-Images (1.27.5 zu 1.27.6) | Automatisch, als eigener Pull Request |
 | Minor oder Major der Go-Version (1.27 zu 1.28) | Von Hand, in einem Commit, der `go.mod` und das `Dockerfile` zusammen ändert |
 
 Der Grund für die Trennung:
@@ -165,16 +191,9 @@ Die `FROM`-Zeile im `Dockerfile` nennt Tag und Digest, das Basis-Image ist damit
 
 ### Ein Hinweis zur Toolchain
 
-Steigt die `go`-Direktive in `go.mod` über die Go-Version des Builder-Images, braucht der Build eine neuere Toolchain. Go lädt sie nach, solange `GOTOOLCHAIN` auf dem Standard `auto` steht, und bricht stattdessen ab, wenn `GOTOOLCHAIN=local` gesetzt ist. Der Job `docker` in der CI zeigt das früh, weil er das Image mit dem Builder baut.
+Steigt die `go`-Direktive in `go.mod` über die Go-Version des Builder-Images, braucht der Build eine neuere Toolchain. Go lädt sie nach, solange `GOTOOLCHAIN` auf dem Standard `auto` steht, und bricht stattdessen ab, wenn `GOTOOLCHAIN=local` gesetzt ist. Der Job `image` in der CI zeigt das früh, weil er das Image mit dem Builder baut.
 
 Der Fall tritt nur auf, wenn eine Aktualisierung eines Moduls eine neuere Go-Version verlangt. Dann gehört die `go`-Direktive in `go.mod` und das Tag im `Dockerfile` in denselben Commit.
-
-## Was noch aussteht
-
-- Der erste Lauf des Workflows erfolgt mit dem Pull Request des Branches `feat/phase-3-betrieb`: Der Workflow startet bei einem `push` auf `master` und bei jedem `pull_request`, ein Push nur auf einen Feature-Branch löst ihn nicht aus. Die Dependabot-Konfiguration wird erst mit dem Merge auf `master` wirksam.
-- Ein Update, das die Go-Version anhebt, braucht zusätzlich zum `Dockerfile` eine neue `go`-Direktive in `go.mod`.
-- Ob die `ignore`-Regel für `golang` die gepinnte `FROM`-Zeile mit Tag und Digest trifft und ob Dependabot die Versionskommentare hinter den SHAs pflegt, zeigt der erste Lauf nach dem Push.
-- Dass die Gruppe `docs-tools` ohne Einschränkung alle Update-Arten in einem Pull Request zusammenfasst, ist erst nach dem Merge belegt. Dass die Werkzeuge in `requirements-docs.txt` zusammen auflösbar sind, ist geprüft; wie Dependabot sie gruppiert, noch nicht.
 
 ## Weiterführend
 

@@ -17,9 +17,24 @@ var staticFS embed.FS
 const staticPrefix = "/static/"
 
 // cacheControl is the cache header of the static files. They change only
-// with a new version of the binary, an hour of cache is enough to keep the
-// pages light without hiding an update for long.
+// with a new version of the binary. The pages link them with assetURL, so a
+// new version is loaded at once and the cache cannot hide an update.
 const cacheControl = "public, max-age=3600"
+
+// assetURL returns the address of a static file with a mark of its content.
+//
+// The mark changes with the content of the file. A page of a new version
+// therefore never runs with the cached stylesheet of the old version. A file
+// that does not exist is an error, so a typing error in a template is found
+// by every test that renders the page.
+func assetURL(name string) (string, error) {
+	content, err := fs.ReadFile(staticFS, "static/"+name)
+	if err != nil {
+		return "", fmt.Errorf("web: cannot read the embedded static file %q: %w", name, err)
+	}
+	sum := sha256.Sum256(content)
+	return staticPrefix + name + "?v=" + hex.EncodeToString(sum[:6]), nil
+}
 
 // staticHandler serves the embedded static files.
 //

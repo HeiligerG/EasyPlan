@@ -1,8 +1,8 @@
 module github.com/HeiligerG/EasyPlan
 
-go 1.27.3
+go 1.27.5
 
-require modernc.org/sqlite v1.61.0
+require modernc.org/sqlite v1.61.1
 
 require (
 	github.com/dustin/go-humanize v1.1.0 // indirect

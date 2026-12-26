@@ -55,10 +55,12 @@ Weil die Content-Security-Policy kein Inline-Script erlaubt, trägt der Kopf ein
 
 Die Oberfläche hat genau ein CSS-File, `internal/web/static/style.css`. Es ist eingebettet, es gibt kein Frontend-Build und kein Werkzeug ausser Go.
 
-- Mobile first: Das Layout beginnt mit einer Spalte und wird erst mit einer Media Query breiter (ab 40 rem).
-- Kein Dark Mode, keine Charts, kein Framework, keine Web-Fonts.
+- Mobile first: Das Layout beginnt mit einer Spalte und wird erst mit einer Media Query breiter (ab 48 rem).
+- Das Farbschema folgt dem System (`prefers-color-scheme`), hell oder dunkel. Alle Textfarben erfüllen den Kontrast 4.5:1 nach WCAG AA. Einen Schalter gibt es nicht.
+- Keine Charts, kein Framework, keine Web-Fonts.
 - Die Farben stehen als CSS-Variablen im Kopf der Datei.
-- Die Tabellen des Dashboards und der Einträge bekommen einen Mindestbreite, damit sie auf kleinen Schirmen waagrecht scrollen statt die Spalten zu quetschen.
+- Die Tabellen des Dashboards und der Einträge werden auf kleinen Schirmen zu Blöcken: Jede Zeile steht für sich, nichts muss waagrecht gescrollt werden.
+- Die Adressen der statischen Dateien tragen einen Hash des Inhalts (`/static/style.css?v=…`). Nach einem Update lädt der Browser sofort das neue Stylesheet, obwohl die Dateien eine Stunde im Cache bleiben.
 - Jeder Knopf und jeder Knopf als Link ist mindestens 44 Pixel hoch (`min-height: 44px`). Die Fläche zum Tippen ist damit auf jedem Bildschirm gross genug. Die Regel zählt den Rand und den Innenabstand mit, der Knopf sieht darum gleich aus und wird nur etwas höher.
 
 ## Ohne JavaScript

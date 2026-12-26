@@ -31,11 +31,10 @@ Phase 3 von 3 ist abgeschlossen: die Berechnung, der Datenspeicher, die Web-Ober
 ## Schnellstart mit Docker
 
 ```bash
-git clone https://github.com/HeiligerG/EasyPlan.git
-cd EasyPlan
+mkdir -p easyplan/data && cd easyplan
+curl -fsSLO https://raw.githubusercontent.com/HeiligerG/EasyPlan/master/compose.yaml
 
 # Der Datenordner gehört dem Nutzer 65532 (nonroot) des Containers.
-mkdir -p ./data
 sudo chown 65532:65532 ./data
 
 docker compose up -d
@@ -52,7 +51,7 @@ Die ganze Anleitung steht unter [Betrieb](betrieb.md).
 
 ## Schnellstart für die Entwicklung
 
-Go 1.27.3 oder neuer ist nötig (`go.mod`).
+Go 1.27.5 oder neuer ist nötig (`go.mod`).
 
 ```bash
 export EASYPLAN_DATA=./data
