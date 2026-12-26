@@ -41,6 +41,8 @@ Alle Seiten funktionieren ohne JavaScript, passen sich dem Handy an und folgen d
 
 Auf dem Handy lässt sich EasyPlan als App auf den Startbildschirm legen: unter Android im Menü von Chrome (braucht HTTPS), auf dem iPhone in Safari über „Teilen“.
 
+Auf Wunsch erinnert EasyPlan über [Pushover](https://pushover.net) an seltene Zahlungen, siehe [Erinnerungen](docs/features/erinnerungen.md). Die Einträge lassen sich als CSV herunterladen.
+
 ## Installation
 
 Voraussetzung ist Docker mit Compose. Das fertige Image liegt öffentlich unter `ghcr.io/heiligerg/easyplan`, für amd64 und arm64. Zum Ziehen braucht es kein Konto und keinen Build, nur die Compose-Datei.
@@ -221,6 +223,8 @@ Die Konfiguration kommt aus der Umgebung. Es gibt keine Einstellungsseite und ke
 | `EASYPLAN_PASSWORD` | – | – | Das Passwort des Logins, mindestens 12 Zeichen |
 | `EASYPLAN_PASSWORD_FILE` | – | – | Eine Datei mit dem Passwort, statt der Variable |
 | `EASYPLAN_AUTH` | `on` | `on` | `off` schaltet den Login ab |
+| `EASYPLAN_PUSHOVER_TOKEN` | – | – | Der Schlüssel der Anwendung bei Pushover, für die Erinnerungen |
+| `EASYPLAN_PUSHOVER_USER` | – | – | Der Schlüssel des Nutzers bei Pushover |
 
 Eine leere Variable zählt wie nicht gesetzt, dann greift der Standardwert. Eine unbekannte Zeitzone bricht den Start ab.
 

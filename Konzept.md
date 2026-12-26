@@ -167,6 +167,8 @@ Für Store und Handler genügt je ein Smoke-Test mit SQLite im Speicher.
 | `EASYPLAN_PASSWORD` | – | – | Passwort des Logins, mindestens 12 Zeichen |
 | `EASYPLAN_PASSWORD_FILE` | – | – | Datei mit dem Passwort, statt der Variable |
 | `EASYPLAN_AUTH` | `on` | `on` | `off` schaltet den Login ab |
+| `EASYPLAN_PUSHOVER_TOKEN` | – | – | Der Schlüssel der Anwendung bei Pushover, für die Erinnerungen |
+| `EASYPLAN_PUSHOVER_USER` | – | – | Der Schlüssel des Nutzers bei Pushover |
 
 Ausserhalb des Containers hört der Server nur auf dem Loopback, damit nichts ungewollt im Netz steht. Im Image hört er auf allen Schnittstellen, damit der gemappte Port ankommt; dort beschränkt die Portbindung der Compose-Datei den Zugriff auf den Loopback des Hosts.
 
@@ -209,14 +211,14 @@ services:
 
 ## 10. Nicht in V1
 
-Einnahmen und Kontostände, Bank-Anbindung, mehrere Benutzer, mehrere Währungen, Charts, Einstellungsseite, Wunsch-Puffer und Warnungen, Upload-Restore, JSON/CSV-Export, PWA, Benachrichtigungen.
+Einnahmen und Kontostände, Bank-Anbindung, mehrere Benutzer, mehrere Währungen, Charts, Einstellungsseite, Wunsch-Puffer und Warnungen, Upload-Restore, JSON/CSV-Export, PWA, Benachrichtigungen. CSV-Export, PWA und Benachrichtigungen kamen mit 2.0.0 dazu, siehe §11.
 
 ## 11. Später (nur bei Bedarf)
 
 Reihenfolge nach Nutzen. Jeder Punkt ist klein und unabhängig.
 
-1. **Benachrichtigung:** eine einzige Umgebungsvariable `EASYPLAN_NOTIFY_URL` (https, z. B. ntfy oder Gotify). Ein täglicher Check sendet „Zahlung in ≤ 3 Tagen“ und sonntags eine Wochenzusammenfassung. Kein Retry-System, kein Log, keine UI; Fehler gehen ins Server-Log. Keine Kontostände oder Notizen in der Nachricht.
-2. **CSV-Export** der Einträge.
+1. **Benachrichtigung** über Pushover (`EASYPLAN_PUSHOVER_TOKEN`, `EASYPLAN_PUSHOVER_USER`). Seltene Zahlungen einmal eine Woche vorher, sonntags eine lautlose Übersicht, höchstens eine Meldung pro Tag. Keine Notizen und keine Kontonamen in der Nachricht, keine UI; Fehler gehen ins Server-Log. Umgesetzt in 2.0.0, siehe ADR-0011.
+2. **CSV-Export** der Einträge. Umgesetzt in 2.0.0.
 3. **Dark Mode** per `prefers-color-scheme` (nur CSS). Umgesetzt in 1.1.0.
 4. **PWA-Manifest** (installierbar, ohne Daten-Cache). Umgesetzt in 2.0.0.
 
