@@ -93,6 +93,11 @@ func (s *Store) migrate(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
+	if len(migrations) > 0 {
+		if err := s.backupBeforeMigration(ctx, migrations[len(migrations)-1].version); err != nil {
+			return err
+		}
+	}
 	return applyMigrations(ctx, s.db, migrations)
 }
 

@@ -249,18 +249,20 @@ func serve(ctx context.Context, cfg config) error {
 		logger.Warn("the login is switched off, everybody who reaches the address sees and changes everything")
 	}
 
+	// The tasks have to be done before the database is closed.
+	taskCtx, stopTasks := context.WithCancel(ctx)
+	var tasks sync.WaitGroup
+	defer func() {
+		stopTasks()
+		tasks.Wait()
+	}()
+	tasks.Go(func() { backupDaily(taskCtx, st, logger) })
+
 	if cfg.pushover != nil {
 		reminder := &notify.Reminder{
 			Store: st, Sender: *cfg.pushover, Now: time.Now, Location: location, Logger: logger,
 		}
-		reminderCtx, stopReminder := context.WithCancel(ctx)
-		var running sync.WaitGroup
-		running.Go(func() { reminder.Run(reminderCtx) })
-		// The reminder has to be done before the database is closed.
-		defer func() {
-			stopReminder()
-			running.Wait()
-		}()
+		tasks.Go(func() { reminder.Run(taskCtx) })
 		logger.Info("reminders are sent with pushover")
 	}
 
@@ -301,6 +303,23 @@ func serve(ctx context.Context, cfg config) error {
 		return fmt.Errorf("cannot stop the server: %w", err)
 	}
 	return <-failed
+}
+
+// backupDaily keeps a backup per day until the context is done. The check runs
+// every hour, so a server that sleeps at midnight catches up.
+func backupDaily(ctx context.Context, st *store.Store, logger *slog.Logger) {
+	ticker := time.NewTicker(time.Hour)
+	defer ticker.Stop()
+	for {
+		if err := st.DailyBackup(ctx, time.Now()); err != nil && ctx.Err() == nil {
+			logger.Error("cannot write the daily backup", "error", err)
+		}
+		select {
+		case <-ctx.Done():
+			return
+		case <-ticker.C:
+		}
+	}
 }
 
 // readConfig returns the configuration from the environment, applying the

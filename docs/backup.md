@@ -1,6 +1,6 @@
 # Backup
 
-Ein Backup von EasyPlan ist die SQLite-Datei selbst. Es gibt keinen Export, kein Format und keine Konfiguration: Der Button im Seitenfuss liefert eine Kopie der Datenbank, und das Restore läuft von Hand.
+Ein Backup von EasyPlan ist die SQLite-Datei selbst. Es gibt kein eigenes Format und keine Konfiguration: EasyPlan legt jeden Tag selbst eine Kopie an, der Button im Seitenfuss liefert eine zum Herunterladen, und das Restore läuft von Hand.
 
 Die Anleitung für den Betrieb mit Container steht unter [Betrieb](betrieb.md).
 
@@ -145,7 +145,21 @@ Der Container startet mit der wiederhergestellten Datei und prüft, ob das Schem
 
 ## Automatische Backups
 
-Die Oberfläche ist für den Betrieb gedacht, nicht für ein Backup-Programm. Für regelmässige Kopien gibt es zwei Wege.
+EasyPlan legt im Datenordner selbst Kopien an, im Unterordner `backups`:
+
+| Datei | Wann | Aufbewahrung |
+|---|---|---|
+| `easyplan-JJJJ-MM-TT.db` | einmal pro Tag | die letzten sieben |
+| `easyplan-schema-N.db` | bevor ein Update die Datenbank umstellt; `N` ist die alte Version des Schemas | bleibt liegen |
+
+- Jede Datei ist eine vollständige Datenbank und lässt sich wie ein Download wiederherstellen.
+- Die Kopie vor einem Update ist der Weg zurück: Eine ältere Version von EasyPlan startet mit der umgestellten Datenbank nicht mehr. Schlägt diese Kopie fehl, bricht der Start ab und die Datenbank bleibt unverändert.
+- Schlägt das tägliche Backup fehl, steht `cannot write the daily backup` im Log.
+
+!!! warning "Die Kopien liegen auf derselben Platte"
+    Sie helfen nach einem Versehen oder einem Update, nicht nach einem Ausfall der Platte. Das Backup des Servers sollte darum den Ordner `data/backups` mitnehmen. Diese Dateien lassen sich im Gegensatz zu `easyplan.db` jederzeit einfach kopieren.
+
+Für Kopien auf einen anderen Rechner gibt es ausserdem zwei Wege.
 
 ### Der Download über die Kommandozeile
 

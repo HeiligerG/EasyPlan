@@ -62,6 +62,8 @@ type Entry struct {
 	// EndsOn is the last date on which the entry occurs. A nil value means
 	// the entry is open-ended.
 	EndsOn *time.Time
+	// Category groups the entry with others. It may be empty.
+	Category string
 	// Notes is a free-form note.
 	Notes string
 }
