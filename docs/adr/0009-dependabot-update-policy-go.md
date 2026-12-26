@@ -23,5 +23,5 @@ Ein Minor- oder Major-Wechsel der Go-Version ist anders: Er verlangt eine neue `
 - Die Korrekturen der Standardbibliothek kommen ohne Warten auf Menschen an, mit dem üblichen Review durch den CI-Workflow.
 - Ein Patch des Builder-Images ändert nur das Tag im `Dockerfile`. `go.mod` bleibt, weil die Mindestversion weiterhin erfüllt ist.
 - Ein Minor-Wechsel braucht zwei Dateien und damit eine Handarbeit. Das ist gewollt: Er kann das Verhalten des Programms beeinflussen.
-- Steigt die `go`-Direktive in `go.mod` über die Go-Version des Builder-Images, braucht der Build eine neuere Toolchain. Der Job `docker` in der CI zeigt das, weil er das Image mit dem Builder baut.
+- Steigt die `go`-Direktive in `go.mod` über die Go-Version des Builder-Images, braucht der Build eine neuere Toolchain. Der Job `image` in der CI zeigt das, weil er das Image mit dem Builder baut.
 - Die Abhängigkeiten der Module (`modernc.org/sqlite` und die indirekten) bleiben im Ökosystem `gomod` und werden weiterhin automatisch als Minor- oder Patch-Update gemeldet.

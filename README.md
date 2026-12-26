@@ -10,7 +10,7 @@ Erfasst werden nur Ausgaben. Es gibt keine Einnahmen, keine Kontostände und kei
 
 ## Status
 
-**Phase 3 von 3 ist abgeschlossen: Die App ist benutzbar und der Betrieb ist beschrieben.**
+**Die App ist benutzbar und der Betrieb ist beschrieben.** Jede Version wird vor der Veröffentlichung getestet und mit govulncheck und Trivy geprüft.
 
 | Bereich | Stand |
 |---|---|
@@ -37,26 +37,25 @@ Die Oberfläche besteht aus vier Seiten:
 - **Timeline** (`/timeline`): die Zahlungen der nächsten zwölf Monate, nach Monat gruppiert, mit der Summe je Monat und einem Filter auf das Konto.
 - **Konten** (`/accounts`): anlegen, umbenennen, in der Reihenfolge verschieben, aktivieren und deaktivieren.
 
-Alle Seiten funktionieren ohne JavaScript. Die Beträge stehen in ganzen Franken, die Daten im Format `TT.MM.JJJJ`. Im Seitenfuss jeder Seite steht der Knopf „Backup herunterladen“, er lädt die Datenbankdatei herunter.
+Alle Seiten funktionieren ohne JavaScript, passen sich dem Handy an und folgen dem hellen oder dunklen Farbschema des Systems. Die Beträge stehen in ganzen Franken, die Daten im Format `TT.MM.JJJJ`. Im Seitenfuss jeder Seite steht der Knopf „Backup herunterladen“, er lädt die Datenbankdatei herunter.
 
 ## Installation
 
-Voraussetzung ist Docker mit Compose. Git wird für das Update gebraucht.
+Voraussetzung ist Docker mit Compose. Das fertige Image liegt öffentlich unter `ghcr.io/heiligerg/easyplan`, für amd64 und arm64. Es braucht weder ein Login noch einen Build, nur die Compose-Datei.
 
 ```bash
-git clone https://github.com/HeiligerG/EasyPlan.git
-cd EasyPlan
+mkdir -p easyplan/data && cd easyplan
+curl -fsSLO https://raw.githubusercontent.com/HeiligerG/EasyPlan/master/compose.yaml
 
 # Der Datenordner gehört dem Nutzer 65532 (nonroot), den der Container
 # im Image verwendet. Ohne dieses Recht kann der Container die Datenbank
 # nicht anlegen.
-mkdir -p ./data
 sudo chown 65532:65532 ./data
 
 docker compose up -d
 ```
 
-`docker compose up -d` baut das Image, startet den Dienst im Hintergrund und kehrt sofort zurück. Die Daten liegen danach in `./data` und bleiben dort.
+`docker compose up -d` lädt das Image, startet den Dienst im Hintergrund und kehrt sofort zurück. Die Daten liegen danach in `./data` und bleiben dort.
 
 ### Die Prüfung
 
@@ -77,8 +76,8 @@ docker compose ps
 ```
 
 ```text
-NAME       IMAGE            STATUS                PORTS
-easyplan-1 easyplan:local   Up 2 minutes (healthy) 127.0.0.1:8080->8080/tcp
+NAME                  IMAGE                          STATUS                   PORTS
+easyplan-easyplan-1   ghcr.io/heiligerg/easyplan:1   Up 2 minutes (healthy)   127.0.0.1:8080->8080/tcp
 ```
 
 In der Spalte `STATUS` steht `healthy`, sobald der Healthcheck des Containers erfolgreich war. Er läuft alle dreissig Sekunden und wird von Docker mit `--interval=30s --timeout=5s --start-period=10s --retries=3` gesteuert.
@@ -90,10 +89,11 @@ Im Browser ist die App danach unter `http://127.0.0.1:8080` erreichbar. Die Adre
 ### Das Update
 
 ```bash
-git pull
-docker compose build
+docker compose pull
 docker compose up -d
 ```
+
+Der Tag `1` folgt allen Versionen 1.x. Wer eine Version festhalten will, setzt sie: `EASYPLAN_IMAGE=ghcr.io/heiligerg/easyplan:1.1.0 docker compose up -d`.
 
 Die Daten bleiben im Bind-Mount `./data`. Das Update ersetzt nur das Programm. Offene Migrationen laufen beim Start des neuen Containers von selbst.
 
@@ -184,8 +184,7 @@ Die Zeile `proxy_set_header Host $host;` ist nötig. Die Anwendung vergleicht be
 Der Standardwert ausserhalb von Docker ist der Loopback, weil die App keine eigene Anmeldung hat. Im Image hört der Server auf allen Schnittstellen des Containers, damit der gemappte Port ankommt; wer den Container direkt mit `docker run` startet, sollte deshalb selbst eine Beschränkung setzen:
 
 ```bash
-docker build -t easyplan:local .
-docker run --rm -p 127.0.0.1:8080:8080 -v ./data:/data easyplan:local
+docker run --rm -p 127.0.0.1:8080:8080 -v ./data:/data ghcr.io/heiligerg/easyplan:1
 ```
 
 Die Form `127.0.0.1:8080:8080` ist Pflicht. `docker run -p 8080:8080` ohne den Teil `127.0.0.1:` bindet den Port auf alle Schnittstellen des Hosts: Die App ist dann im LAN erreichbar, ohne Anmeldung und ohne TLS, und mit ihr auch der Download des Backups mit der ganzen Datenbank.
@@ -219,7 +218,7 @@ EASYPLAN_DATA=./data go run ./cmd/easyplan
 
 ## Hinweise für den Betrieb
 
-- **Das Image.** Die Compose-Datei baut das Image lokal und nennt es `easyplan:local`. `docker compose pull` funktioniert dafür nicht, das Image gibt es in keiner Registry. Gebaut wird mit `docker compose build` oder mit `docker compose up -d --build`.
+- **Das Image.** Die Compose-Datei benutzt das öffentliche Image `ghcr.io/heiligerg/easyplan:1`. Ein eigener Build geht mit `docker build -t easyplan:local .` und `EASYPLAN_IMAGE=easyplan:local docker compose up -d`.
 - **Das Beenden.** Die Compose-Datei gibt dem Container 15 Sekunden für das Stoppen (`stop_grace_period`). Das Binary braucht zehn Sekunden, um die laufenden Anfragen zu beenden. Ohne die Reserve würde der Container vorher sterben.
 - **Das Log.** Das Container-Log rotiert: `json-file` mit `max-size: 10m` und `max-file: 3`.
 - **Die Datenbank und ihre Begleitdateien.** Im Datenordner liegen `easyplan.db`, `easyplan.db-wal` und `easyplan.db-shm`. Die beiden letzten Dateien gehören zum WAL-Modus von SQLite und sind normal.

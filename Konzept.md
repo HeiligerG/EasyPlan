@@ -169,13 +169,12 @@ Ausserhalb des Containers hört der Server nur auf dem Loopback, weil die App ke
 
 Die Währung ist fest CHF.
 
-**Docker:** Multi-Stage-Dockerfile (`golang:1.27.5-bookworm` → `gcr.io/distroless/static-debian12:nonroot`), Nutzer `nonroot` (UID 65532), Healthcheck über `easyplan healthcheck` gegen `/health`. Persistiert wird nur `/data`.
+**Docker:** Multi-Stage-Dockerfile (`golang:1.27.5-bookworm` → `cgr.dev/chainguard/static`, Wolfi), Nutzer `nonroot` (UID 65532), Healthcheck über `easyplan healthcheck` gegen `/health`. Persistiert wird nur `/data`.
 
 ```yaml
 services:
   easyplan:
-    image: easyplan:local
-    build: .
+    image: ghcr.io/heiligerg/easyplan:1
     restart: unless-stopped
     read_only: true
     stop_grace_period: 15s
@@ -206,7 +205,7 @@ services:
 
 ## 10. Nicht in V1
 
-Einnahmen und Kontostände, Bank-Anbindung, mehrere Benutzer, mehrere Währungen, Charts, Einstellungsseite, Wunsch-Puffer und Warnungen, Upload-Restore, JSON/CSV-Export, PWA, Dark Mode, Benachrichtigungen.
+Einnahmen und Kontostände, Bank-Anbindung, mehrere Benutzer, mehrere Währungen, Charts, Einstellungsseite, Wunsch-Puffer und Warnungen, Upload-Restore, JSON/CSV-Export, PWA, Benachrichtigungen.
 
 ## 11. Später (nur bei Bedarf)
 
@@ -214,7 +213,7 @@ Reihenfolge nach Nutzen. Jeder Punkt ist klein und unabhängig.
 
 1. **Benachrichtigung:** eine einzige Umgebungsvariable `EASYPLAN_NOTIFY_URL` (https, z. B. ntfy oder Gotify). Ein täglicher Check sendet „Zahlung in ≤ 3 Tagen“ und sonntags eine Wochenzusammenfassung. Kein Retry-System, kein Log, keine UI; Fehler gehen ins Server-Log. Keine Kontostände oder Notizen in der Nachricht.
 2. **CSV-Export** der Einträge.
-3. **Dark Mode** per `prefers-color-scheme` (nur CSS).
+3. **Dark Mode** per `prefers-color-scheme` (nur CSS). Umgesetzt in 1.1.0.
 4. **PWA-Manifest** (installierbar, ohne Daten-Cache).
 
 ## 12. Umsetzungsplan

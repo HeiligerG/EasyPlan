@@ -4,6 +4,10 @@ Das Dashboard ist die Startseite der App. Es beantwortet die drei Fragen von Eas
 
 Die Adresse ist `/`.
 
+## Die Kennzahlen
+
+Zuoberst stehen vier Zahlen über alle aktiven Konten: der Bedarf pro Monat, pro Woche und pro Tag und die Reserve für die gewählten Tage. Es sind dieselben Werte wie in der Totalzeile der Tabelle.
+
 ## Die Tabelle
 
 Für jedes aktive Konto steht eine Zeile, darunter eine Totalzeile:
@@ -56,7 +60,7 @@ Die Regel steht im Detail unter [ADR-0004: Nächste Zahlung pro Konto](../adr/00
 
 ## Leerzustand
 
-Sind keine aktiven Einträge vorhanden, zeigt das Dashboard statt der Tabelle einen Hinweis mit dem Link auf die [Einträge](eintraege.md).
+Sind keine aktiven Einträge vorhanden, zeigt das Dashboard statt der Kennzahlen und der Tabelle einen Hinweis mit dem Link auf die [Einträge](eintraege.md) und einem Knopf für den ersten Eintrag.
 
 ## Beispiel: Stand 1.10.2026
 
