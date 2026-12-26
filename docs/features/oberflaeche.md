@@ -1,19 +1,34 @@
 # Oberfläche
 
-Die Oberfläche besteht aus vier Seiten, die über die Navigation im Kopf verbunden sind. Alle Seiten sind Server-Seiten: Der Browser bekommt HTML, das der Server gerendert hat.
+Die Oberfläche besteht aus vier Seiten, die über die Navigation verbunden sind. Alle Seiten sind Server-Seiten: Der Browser bekommt HTML, das der Server gerendert hat.
 
 ## Die Seiten
 
 | Seite | Adresse | Inhalt |
 |---|---|---|
-| Dashboard | `/` | Bedarf, Reserve und nächste Zahlung pro Konto |
+| Dashboard | `/` | Bedarf, Reserve und die nächsten Zahlungen |
 | Einträge | `/entries` | Liste der Einträge, Anlegen, Bearbeiten, Löschen |
 | Timeline | `/timeline` | Die Zahlungen der nächsten zwölf Monate |
 | Konten | `/accounts` | Anlegen, Umbenennen, Sortieren, Deaktivieren |
 
 Die Seiten im Detail stehen unter [Dashboard](dashboard.md), [Einträge](eintraege.md), [Timeline](timeline.md) und [Konten](konten.md).
 
-Jede Seite hat denselben Aufbau: ein Kopf mit der Marke und der Navigation, der Hauptbereich mit der Seite und ein Fuss. Der Eintrag der aktuellen Seite in der Navigation ist markiert.
+Jede Seite hat denselben Aufbau: ein Kopf mit der Marke, die Navigation, der Hauptbereich mit der Seite und ein Fuss. Der Eintrag der aktuellen Seite in der Navigation ist markiert.
+
+## Auf dem Handy
+
+Auf schmalen Schirmen (unter 48 rem) liegt die Navigation als Leiste mit Symbolen am unteren Rand, in Reichweite des Daumens. Auf breiten Schirmen steht sie im Kopf.
+
+EasyPlan lässt sich als App auf den Startbildschirm legen und öffnet sich dann ohne die Leisten des Browsers:
+
+- **Android (Chrome):** Menü → „App installieren“ oder „Zum Startbildschirm hinzufügen“. Als App installieren lässt sie sich nur über HTTPS, also hinter einem [Reverse Proxy](../betrieb.md). Ohne HTTPS entsteht nur eine Verknüpfung, die sich im Browser öffnet.
+- **iPhone (Safari):** Teilen → „Zum Home-Bildschirm“. Die App hat eine eigene Sitzung und fragt darum einmal nach dem Passwort.
+
+Ein langer Druck auf das Symbol zeigt unter Android die Abkürzungen „Eintrag anlegen“ und „Timeline“.
+
+Die App braucht eine Verbindung zum Server. Es gibt keinen Service Worker und keine Kopie der Daten auf dem Gerät.
+
+Das Manifest liegt unter `/static/manifest.json`. Manifest und Symbole sind ohne Login erreichbar, sie enthalten keine Daten.
 
 ## Der Knopf im Fuss
 
