@@ -4,10 +4,10 @@
 # The service listens on 127.0.0.1 only, access is handled by a reverse proxy.
 services:
   easyplan:
-    # The image name is used for the locally built image; "docker compose up"
-    # builds it from the Dockerfile and tags it as easyplan:local.
-    image: easyplan:local
-    build: .
+    # The public image of the releases, the tag 1 follows every 1.x version.
+    # To run your own build instead: docker build -t easyplan:local . and
+    # EASYPLAN_IMAGE=easyplan:local docker compose up -d
+    image: ${EASYPLAN_IMAGE:-ghcr.io/heiligerg/easyplan:1}
     restart: unless-stopped
     # The root file system stays read-only, only /data is written.
     read_only: true
